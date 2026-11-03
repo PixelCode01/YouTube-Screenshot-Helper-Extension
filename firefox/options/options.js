@@ -1,3 +1,11 @@
+// Folder names come from the user's Drive/OneDrive and site names are typed
+// in by the user, so escape them before building HTML strings.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
 class OptionsManager {
   constructor() {
     this.settings = {};
@@ -1230,7 +1238,7 @@ class OptionsManager {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'picker-item';
-            item.innerHTML = '<span class="picker-item-icon" aria-hidden="true">></span><span class="picker-item-name">' + folder.name + '</span>';
+            item.innerHTML = '<span class="picker-item-icon" aria-hidden="true">></span><span class="picker-item-name">' + escapeHtml(folder.name) + '</span>';
             item.addEventListener('click', () => {
               stack.push({ id: folder.id, name: folder.name || 'Unnamed Folder' });
               render();
@@ -1239,7 +1247,7 @@ class OptionsManager {
           });
         } catch (error) {
           console.error('Failed to list folders:', error);
-          listEl.innerHTML = '<div class="picker-empty error">' + error.message + '</div>';
+          listEl.innerHTML = '<div class="picker-empty error">' + escapeHtml(error.message) + '</div>';
         }
       };
 
@@ -1408,10 +1416,10 @@ class OptionsManager {
       }
 
       siteItem.innerHTML = `
-        <span class="site-name">${site}</span>
+        <span class="site-name">${escapeHtml(site)}</span>
         <div class="site-controls">
           <span class="site-status">${isDefault ? 'Built-in support' : 'Custom site'}</span>
-          ${!isDefault ? `<button class="btn btn-danger btn-sm remove-site-btn" data-site="${site}" title="Remove site">Remove</button>` : ''}
+          ${!isDefault ? `<button class="btn btn-danger btn-sm remove-site-btn" data-site="${escapeHtml(site)}" title="Remove site">Remove</button>` : ''}
         </div>
       `;
 
