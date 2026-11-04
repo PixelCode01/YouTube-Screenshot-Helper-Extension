@@ -69,7 +69,7 @@ For Google Drive and OneDrive integration:
    - **Google Drive**: [Google Cloud Console](https://console.cloud.google.com/)
    - **OneDrive**: [Azure Portal](https://portal.azure.com/)
 
-2. Configure the credentials in `utils/cloudConfig.js` for each browser bundle:
+2. Put the client IDs in `utils/cloudConfig.js` in each browser folder:
 
 ```javascript
 window.CLOUD_CONFIG = {
@@ -94,7 +94,10 @@ Chromium builds use `chrome.identity.getRedirectURL()` for OAuth redirects. Fire
 - `storage`: Stores user preferences and settings
 - `identity`: (Chromium only) Enables OAuth-based cloud uploads
 
-All permissions are necessary for core functionality. No user data is transmitted to external servers except when explicitly using cloud upload features.
+Cloud upload is off by default, and nothing leaves your machine unless you turn it on. The options are:
+
+- **Google Drive / OneDrive** – uploads to your own account after you sign in.
+- **Simple Cloud** (Chrome build only) – no sign-in; uploads the screenshot to [file.io](https://file.io) (falling back to [tmpfiles.org](https://tmpfiles.org)) and gives you a share link. Those are public third-party hosts and anyone with the link can open the file, so don't use it for anything private.
 
 ## Troubleshooting
 
@@ -108,10 +111,27 @@ All permissions are necessary for core functionality. No user data is transmitte
 
 Enable debug mode from **Settings > Advanced** to expose detailed console logging when investigating capture or download issues.
 
-## Developer Notes
+## Development
 
-- `chrome/`, `edge/`, and `firefox/` contain browser-specific manifests while sharing core logic across `content`, `background`, `popup`, `options`, and `utils` directories.
-- The build scripts are placeholders; add bundling, linting, or packaging steps as needed for your workflow.
+Each browser has its own folder that can be loaded unpacked as-is:
+
+| Folder | Manifest | Notes |
+| --- | --- | --- |
+| `chrome/` | MV3, service worker | full feature set |
+| `edge/` | MV3, service worker | no nested download folders (Edge restriction), uses `browser-polyfill.js` |
+| `firefox/` | MV2, background page | no Google Drive / OneDrive sign-in |
+
+The folders started as copies of each other and have drifted a little, so a fix
+in shared code (`content/`, `utils/screenshot.js`, `utils/cloudStorage.js`)
+usually needs to be applied to all three.
+
+```bash
+npm run check          # manifests parse, versions match, referenced files exist, all JS parses
+npm run lint:firefox   # Mozilla's web-ext linter
+npm run package        # zips for each store in dist/
+```
+
+CI runs all three on every push and uploads the zips as a build artifact.
 
 ## Media Gallery
 
