@@ -361,17 +361,6 @@ class OptionsManager {
     }
   }
 
-  updateCloudServiceVisibility() {
-    const container = document.getElementById('cloudServiceContainer');
-    const connectBtn = document.getElementById('connectCloudBtn');
-    if (container) {
-      container.style.display = this.settings.uploadToCloud ? 'block' : 'none';
-    }
-    if (connectBtn) {
-      connectBtn.style.display = this.settings.uploadToCloud ? 'inline-block' : 'none';
-    }
-  }
-
 
   initializeTheme() {
     const savedTheme = this.settings.themePreference || 'auto';
