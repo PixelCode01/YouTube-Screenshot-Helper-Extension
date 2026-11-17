@@ -152,6 +152,9 @@ class OptionsManager {
       this.updateTitlePreview();
     });
 
+    this.setupButton('resetTitleTemplateBtn', () => this.resetTitleTemplate());
+    this.setupButton('copyTitlePreviewBtn', () => this.copyTitlePreview());
+
 
     this.setupControl('themePreference', 'change', (e) => {
       this.updateSetting('themePreference', e.target.value);
@@ -1563,6 +1566,30 @@ class OptionsManager {
     
 
     fileInput.click();
+  }
+
+  async resetTitleTemplate() {
+    const keys = [
+      'includeYoutube', 'includeVideoTitle', 'includeChannelName', 'includePlaylistName',
+      'includeChapter', 'includeTimestamp', 'includeDate', 'includeTime',
+      'titleSeparator', 'filenameTemplate'
+    ];
+    for (const key of keys) {
+      await this.updateSetting(key, this.defaults[key]);
+    }
+    this.updateUI();
+    this.updateTitlePreview();
+    this.showToast('File name template reset', 'success');
+  }
+
+  async copyTitlePreview() {
+    const text = document.getElementById('titlePreview')?.textContent ?? '';
+    try {
+      await navigator.clipboard.writeText(text);
+      this.showToast('Preview copied', 'success');
+    } catch (error) {
+      this.showToast('Could not copy the preview', 'error');
+    }
   }
 
   resetToDefaults() {
