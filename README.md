@@ -19,13 +19,12 @@ A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos w
 
 ## Install
 
-| Browser | How |
+| Browser | Download |
 | --- | --- |
-| Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ddamehdnkfbjjgpfelaapilddkpcjeop) |
-| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/youtube-screenshot-helper/) |
-| Chrome, Brave, Opera, Vivaldi | [download the zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip), then follow the steps below |
+| Chrome, Brave, Opera, Vivaldi | [youtube-screenshot-helper-chrome.zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip) |
+| Edge | [youtube-screenshot-helper-edge.zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-edge.zip) |
 
-The store versions update themselves. For Chrome:
+The extension isn't updated on the Edge or Firefox add-on stores any more, so install it from a release. Steps for Chrome (in Edge use `edge://extensions` and the Edge zip):
 
 1. Download `youtube-screenshot-helper-chrome.zip` from the [latest release](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) and unzip it somewhere you'll keep it.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
