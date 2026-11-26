@@ -13,6 +13,21 @@ function localDateTimeString(d) {
 
 
 
+// One file or folder name for the downloads API. It refuses names Windows
+// can't create, so a title like "Part 1..." or a channel called "CON" used to
+// make the download fail and fall back to saving outside the folder.
+function safePathPart(value, fallback, maxLength) {
+  let part = String(value || '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[<>:"/\\|?*]/g, '_')
+    .trim();
+  if (maxLength) part = part.substring(0, maxLength);
+  part = part.replace(/^[.\s]+|[.\s]+$/g, '');
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(part)) part = '_' + part;
+  return part || fallback || '';
+}
+
 class StorageManager {
   constructor() {
     this.defaultSettings = {
@@ -162,10 +177,9 @@ class StorageManager {
     filename = filename
       .replace(/[<>:"/\\|?*]/g, '-')
       .replace(/[-_\s]+/g, '-')
-      .replace(/^[-_]+|[-_]+$/g, '')
-      + '.png';
+      .replace(/^[-_]+|[-_]+$/g, '');
 
-    return filename;
+    return safePathPart(filename, 'screenshot') + '.png';
   }
 }
 

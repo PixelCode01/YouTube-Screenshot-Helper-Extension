@@ -44,3 +44,39 @@ for (const browser of ['chrome', 'edge', 'firefox']) {
     assert.strictEqual(name, '2026-01-10-00-30.png');
   });
 }
+
+for (const browser of ['chrome', 'edge', 'firefox']) {
+  test(`${browser}: names the downloads API would refuse`, () => {
+    const { safePathPart } = load(browser);
+    assert.strictEqual(safePathPart('Part 1...'), 'Part 1');
+    assert.strictEqual(safePathPart('.hidden title'), 'hidden title');
+    assert.strictEqual(safePathPart('CON'), '_CON');
+    assert.strictEqual(safePathPart('nul.txt'), '_nul.txt');
+    assert.strictEqual(safePathPart('Console'), 'Console');
+    assert.strictEqual(safePathPart('a\tb\u0007c'), 'a bc');
+    assert.strictEqual(safePathPart('AC/DC: Live?'), 'AC_DC_ Live_');
+    assert.strictEqual(safePathPart('...', 'Unknown Video'), 'Unknown Video');
+    // cut to length first, then trim, so the cut can't leave a trailing space
+    assert.strictEqual(safePathPart('abcd efgh', '', 5), 'abcd');
+  });
+
+  test(`${browser}: template filename never starts with a dot`, () => {
+    const ctx = load(browser);
+    const name = ctx.window.storageManager.generateFilename('{title}', { title: '...and then' });
+    assert.strictEqual(name, 'and-then.png');
+  });
+}
+
+for (const browser of ['chrome', 'edge', 'firefox']) {
+  test(`${browser}: folder path from channel and video title`, () => {
+    const ctx = load(browser);
+    ctx.document = { readyState: 'loading', addEventListener() {} };
+    vm.runInContext(readFileSync(new URL(`../${browser}/utils/screenshot.js`, import.meta.url), 'utf8'), ctx);
+    const folderPath = (organizeFolders, metadata) => vm.runInContext('ScreenshotManager', ctx)
+      .prototype.generateFolderPath.call({ settings: { organizeFolders } }, metadata);
+
+    assert.strictEqual(folderPath('channel-video', { channelName: 'CON', title: 'Part 1...' }), '_CON/Part 1');
+    assert.strictEqual(folderPath('video', { title: '..' }), '');
+    assert.strictEqual(folderPath('playlist', { playlistName: 'Lectures | 2026 ' }), 'Lectures _ 2026');
+  });
+}

@@ -617,14 +617,9 @@ class ScreenshotManager {
         return '';
     }
 
-    const pathParts = folderName.split('/');
-    const cleanedParts = pathParts.map(part => 
-      part
-        .replace(/[<>:"|?*\\]/g, '_')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .substring(0, 50)
-    ).filter(part => part.length > 0);
+    const cleanedParts = folderName.split('/')
+      .map(part => safePathPart(part, '', 50))
+      .filter(part => part.length > 0);
 
     folderName = cleanedParts.join('/');
     return folderName;
@@ -1458,15 +1453,8 @@ class ScreenshotManager {
       components.push(time);
     }
     
-    let filename = components.join(separator) || 'youtube-screenshot';
-    
-
-    filename = filename
-      .replace(/[<>:"/\\|?*]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-      
-    return filename + '.png';
+    const filename = components.join(separator).replace(/[<>:"/\\|?*]/g, '');
+    return safePathPart(filename, 'youtube-screenshot') + '.png';
   }
 
   applyTemplate(template, metadata) {
@@ -1500,9 +1488,9 @@ class ScreenshotManager {
     filename = filename
       .replace(/[-_\s]+/g, '-')
       .replace(/^[-_\s]+|[-_\s]+$/g, '')
-      .replace(/\.png$/, '') + '.png';
+      .replace(/\.png$/, '');
 
-    return filename;
+    return safePathPart(filename, 'screenshot') + '.png';
   }
 
   createTextInput(overlay, canvas, ctx, x, y) {
