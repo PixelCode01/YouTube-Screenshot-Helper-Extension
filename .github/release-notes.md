@@ -1,6 +1,10 @@
-Fixes since 1.2.1:
+Fixes since 1.2.0:
 
+- File and folder names use your local date and time instead of UTC.
 - Screenshots of videos whose title ends in dots (like "Part 1..."), starts with a dot, or channels named like a Windows device (CON, NUL) now save into their folder. Chrome refused those names and the screenshot ended up outside the folder.
+- The Reset to Default and Copy Preview buttons under the file name template now work.
+- The Firefox settings page no longer shows the Edge-only folder warning.
+- Escaped folder and site names on the settings page.
 
 Downloads:
 
