@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paging and the TLB - Operating Systems lecture 7</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="styles/content.css">
+  <style>
+    body { margin: 0; background: #fafafa; color: #1b1b1b; font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+    h1 { font-size: 24px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+    h2 { font-size: 17px; margin: 28px 0 8px; }
+    p { margin: 0 0 12px; color: #3b3b3b; }
+    a { color: #c4302b; }
+    .player { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
+    .player video { width: 100%; height: 100%; display: block; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+    button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #c4302b; background: #c4302b; color: #fff; cursor: pointer; }
+    kbd { font: 13px monospace; background: #eee; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
+    label { display: flex; gap: 8px; align-items: center; }
+    input[type=text] { font: 14px monospace; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; width: 320px; max-width: 100%; }
+    .preview { font: 13px monospace; color: #555; word-break: break-all; }
+    table { border-collapse: collapse; margin: 8px 0 12px; }
+    td { padding: 4px 14px 4px 0; vertical-align: top; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><img src="icons/icon48.png" width="32" height="32" alt="">YouTube Screenshot Helper</h1>
+    <p>A browser extension for taking clean screenshots of YouTube, Vimeo and Twitch videos. This page runs the extension's own capture code and editor on a made-up lecture, so you can try it without installing anything.</p>
+
+    <div class="player"><video id="lecture" muted playsinline></video></div>
+
+    <div class="row">
+      <button id="capture">Take screenshot</button>
+      <span>or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Enter</kbd> in fullscreen)</span>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="editor"> Open the editor before saving (draw, highlight, add text, crop)</label>
+    </div>
+    <div class="row">
+      <label>File name <input type="text" id="template" placeholder="{title} {timestamp} {date}" spellcheck="false"></label>
+    </div>
+    <div class="preview" id="preview"></div>
+
+    <h2>Install</h2>
+    <table>
+      <tr><td>Chrome, Brave, Opera, Vivaldi</td><td><a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip">youtube-screenshot-helper-chrome.zip</a></td></tr>
+      <tr><td>Edge</td><td><a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-edge.zip">youtube-screenshot-helper-edge.zip</a></td></tr>
+      <tr><td>Firefox</td><td><a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-firefox.zip">youtube-screenshot-helper-firefox.zip</a> (load as a temporary add-on)</td></tr>
+    </table>
+    <p>Unzip it, open <code>chrome://extensions</code>, turn on Developer mode and choose Load unpacked. The <a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension#install">README</a> has the details, plus folders by channel or playlist and uploads to Google Drive or OneDrive, which this page can't show.</p>
+    <p><a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension">Source on GitHub</a></p>
+  </main>
+
+  <script src="shim.js"></script>
+  <script src="lecture.js"></script>
+  <script src="utils/storage.js"></script>
+  <script src="utils/keyHandler.js"></script>
+  <script src="utils/screenshot.js"></script>
+  <script src="content/content.js"></script>
+  <script>
+    const editor = document.getElementById('editor');
+    const template = document.getElementById('template');
+    const preview = document.getElementById('preview');
+
+    chrome.storage.sync.get({ annotationMode: false, filenameTemplate: '' }).then(s => {
+      editor.checked = s.annotationMode;
+      template.value = s.filenameTemplate;
+      showPreview();
+    });
+    editor.addEventListener('change', () => chrome.storage.sync.set({ annotationMode: editor.checked }));
+    template.addEventListener('input', () => {
+      chrome.storage.sync.set({ filenameTemplate: template.value });
+      showPreview();
+    });
+    document.getElementById('capture').addEventListener('click', () => window.screenshotManager.captureScreenshot());
+
+    async function showPreview() {
+      const m = window.screenshotManager;
+      if (!m) return setTimeout(showPreview, 100);
+      await m.updateSettings();
+      preview.textContent = 'Saves as: ' + m.generateCustomFilename(m.extractVideoMetadata(), template.value);
+    }
+    setInterval(showPreview, 1000);
+  </script>
+</body>
+</html>

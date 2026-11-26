@@ -1,0 +1,40 @@
+name: Demo site
+
+# Publishes the try-it page: demo/ with the extension's content scripts from
+# chrome/, so capturing and the editor can be tried without installing.
+on:
+  push:
+    branches: [main]
+    paths: ['chrome/utils/**', 'chrome/content/**', 'chrome/styles/**', 'demo/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh demo/build.sh _site
+      - id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+      - if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - if: steps.pages.outcome == 'success'
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - if: steps.pages.outcome != 'success'
+        run: echo "::warning::GitHub Pages is off for this repository. Turn it on under Settings > Pages > Source > GitHub Actions, then re-run this workflow."
