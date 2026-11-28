@@ -5,6 +5,7 @@ Fixes since 1.2.0:
 - The Reset to Default and Copy Preview buttons under the file name template now work.
 - The Firefox settings page no longer shows the Edge-only folder warning.
 - Escaped folder and site names on the settings page.
+- With the editor turned on, "Screenshot saved" no longer shows before you click Save, and saving from the editor also uploads to Google Drive or OneDrive when cloud upload is on.
 
 Downloads:
 
