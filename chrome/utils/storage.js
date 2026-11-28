@@ -40,6 +40,7 @@ class StorageManager {
       cloudService: 'none',
       cloudFolderSelections: {},
       screenshotQuality: 0.9,
+      imageFormat: 'png',
       filenameTemplate: '',
       debugMode: false,
       showNotifications: true,
