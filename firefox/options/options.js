@@ -49,6 +49,7 @@ class OptionsManager {
       useCustomPath: false,
       customDownloadPath: '',
       silentDownloads: false,
+      copyToClipboard: false,
       overrideSiteShortcuts: false,
       disablePreviewByDefault: false
     };
@@ -116,6 +117,7 @@ class OptionsManager {
       this.updateCustomPathVisibility();
     });
     this.setupToggle('silentDownloads');
+    this.setupToggle('copyToClipboard');
     this.setupToggle('overrideSiteShortcuts');
     this.setupToggle('disablePreviewByDefault');
 

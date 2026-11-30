@@ -470,7 +470,31 @@ class ScreenshotManager {
     if (this.settings.uploadToCloud && this.settings.cloudService !== 'none') {
       await this.uploadToCloud(dataUrl, filename);
     }
-    this.showNotification(`Screenshot saved as: ${filename}`, 'success');
+    let copied = false;
+    if (this.settings.copyToClipboard) {
+      try {
+        await this.copyImage(dataUrl);
+        copied = true;
+      } catch (error) {
+        this.showNotification(`Saved, but couldn't copy it: ${error.message}`, 'error');
+        return;
+      }
+    }
+    this.showNotification(`Screenshot saved as: ${filename}${copied ? ' and copied' : ''}`, 'success');
+  }
+
+  // Clipboards only take PNG, so other formats are redrawn first.
+  async copyImage(dataUrl) {
+    let blob = await (await fetch(dataUrl)).blob();
+    if (blob.type !== 'image/png') {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    }
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
   }
 
   shouldShowPreview(forcePreview = false) {

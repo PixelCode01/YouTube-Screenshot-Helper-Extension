@@ -61,6 +61,7 @@ class StorageManager {
       useCustomPath: false,
       customDownloadPath: '',
       silentDownloads: false,
+      copyToClipboard: false,
       organizeFolders: 'none',
       customFolderPattern: '{channel}/{date}',
       disablePreviewByDefault: false
