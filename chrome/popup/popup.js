@@ -68,6 +68,10 @@ class PopupManager {
       this.captureScreenshot();
     });
 
+    document.getElementById('slideBtn').addEventListener('click', () => {
+      this.toggleSlideCapture();
+    });
+
     document.getElementById('settingsBtn').addEventListener('click', () => {
       chrome.runtime.openOptionsPage();
       window.close();
@@ -207,6 +211,7 @@ class PopupManager {
 
       this.updateStatusIndicator(response);
       this.updatePageInfo(response);
+      this.updateSlideButton(response && response.slideCapture);
       
     } catch (error) {
       this.updateStatusIndicator({ initialized: false });
@@ -260,6 +265,23 @@ class PopupManager {
     } else {
       captureBtn.disabled = !canCapture;
       captureBtn.title = canCapture ? 'Capture screenshot' : 'Video not found or conditions not met';
+    }
+  }
+
+  updateSlideButton(running) {
+    document.getElementById('slideBtnLabel').textContent = running ? 'Stop Slide Capture' : 'Slide Capture';
+    document.getElementById('slideBtn').classList.toggle('running', !!running);
+  }
+
+  async toggleSlideCapture() {
+    if (!this.currentTab) return;
+    try {
+      const response = await chrome.tabs.sendMessage(this.currentTab.id, { action: 'toggleSlideCapture' });
+      if (!response || !response.success) throw new Error(response?.error || 'Slide capture failed to start');
+      this.updateSlideButton(response.running);
+      if (response.running) window.close();
+    } catch (error) {
+      this.showNotification(error.message, 'error');
     }
   }
 

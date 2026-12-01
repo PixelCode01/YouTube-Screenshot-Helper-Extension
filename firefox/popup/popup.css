@@ -479,3 +479,8 @@ kbd {
     width: 100%;
   }
 }
+
+.action-btn.secondary.running {
+  border-color: #e53935;
+  color: #e53935;
+}

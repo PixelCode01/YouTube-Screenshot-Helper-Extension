@@ -16,6 +16,7 @@
     .player { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
     .player video { width: 100%; height: 100%; display: block; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+    button.secondary { background: #fff; color: #c4302b; }
     button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #c4302b; background: #c4302b; color: #fff; cursor: pointer; }
     kbd { font: 13px monospace; background: #eee; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
     label { display: flex; gap: 8px; align-items: center; }
@@ -35,6 +36,10 @@
     <div class="row">
       <button id="capture">Take screenshot</button>
       <span>or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Enter</kbd> in fullscreen)</span>
+    </div>
+    <div class="row">
+      <button id="slides" class="secondary">Start slide capture</button>
+      <span>saves one screenshot per slide while the video plays</span>
     </div>
     <div class="row">
       <label><input type="checkbox" id="editor"> Open the editor before saving (draw, highlight, add text, crop)</label>
@@ -76,6 +81,11 @@
       showPreview();
     });
     document.getElementById('capture').addEventListener('click', () => window.screenshotManager.captureScreenshot());
+    const slides = document.getElementById('slides');
+    slides.addEventListener('click', () => {
+      const running = window.screenshotManager.toggleSlideCapture();
+      slides.textContent = running ? 'Stop slide capture' : 'Start slide capture';
+    });
 
     async function showPreview() {
       const m = window.screenshotManager;

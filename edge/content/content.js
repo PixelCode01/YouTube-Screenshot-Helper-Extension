@@ -84,6 +84,14 @@ class ScreenshotExtension {
         }
         break;
         
+      case 'toggleSlideCapture':
+        try {
+          sendResponse({ success: true, running: window.screenshotManager.toggleSlideCapture() });
+        } catch (error) {
+          sendResponse({ success: false, error: error.message });
+        }
+        break;
+
       case 'updateSettings':
         await this.updateSettings();
         sendResponse({ success: true });
@@ -98,7 +106,8 @@ class ScreenshotExtension {
           site: window.location.hostname,
           fullscreen: this.isInFullscreen(),
           videoFound: videoFound,
-          enabledSite: isEnabledSite
+          enabledSite: isEnabledSite,
+          slideCapture: !!window.screenshotManager?.slideCaptureRunning
         });
         break;
         
