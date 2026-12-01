@@ -3,6 +3,7 @@ Fixes since 1.2.0:
 - Save screenshots as PNG, JPEG or WebP (Settings > Image Format). The quality slider now works for JPEG and WebP; before, it wasn't saved and PNG ignored it.
 - The editor has a Copy button that puts the image on the clipboard.
 - Optional: copy every screenshot to the clipboard as well as saving it (Settings > Copy to Clipboard Too).
+- Slide capture (popup button): while a lecture plays, each slide is saved once, when the next one appears.
 - File and folder names use your local date and time instead of UTC.
 - Screenshots of videos whose title ends in dots (like "Part 1..."), starts with a dot, or channels named like a Windows device (CON, NUL) now save into their folder. Chrome refused those names and the screenshot ended up outside the folder.
 - The Reset to Default and Copy Preview buttons under the file name template now work.
