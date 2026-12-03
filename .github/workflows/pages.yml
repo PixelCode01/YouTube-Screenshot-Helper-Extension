@@ -5,7 +5,7 @@ name: Demo site
 on:
   push:
     branches: [master]
-    paths: ['chrome/utils/**', 'chrome/content/**', 'chrome/styles/**', 'demo/**', '.github/workflows/pages.yml']
+    paths: ['chrome/utils/**', 'chrome/content/**', 'chrome/styles/**', 'demo/**', 'docs/demo.mp4', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
