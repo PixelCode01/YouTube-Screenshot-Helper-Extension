@@ -349,3 +349,7 @@ class PopupManager {
 document.addEventListener('DOMContentLoaded', () => {
   new PopupManager();
 });
+
+// Read the version from the manifest so the label can't go stale.
+const versionLabel = document.getElementById('extVersion');
+if (versionLabel) versionLabel.textContent = 'v' + chrome.runtime.getManifest().version;

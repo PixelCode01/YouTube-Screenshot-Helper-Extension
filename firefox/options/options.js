@@ -1655,3 +1655,7 @@ if (document.readyState === 'loading') {
   window.optionsManager = new OptionsManager();
   window.optionsManager.init();
 }
+
+// Read the version from the manifest so the label can't go stale.
+const versionLabel = document.getElementById('extVersion');
+if (versionLabel) versionLabel.textContent = 'v' + chrome.runtime.getManifest().version;
