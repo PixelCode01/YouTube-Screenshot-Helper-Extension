@@ -359,7 +359,7 @@ class ScreenshotExtension {
       transition: all 0.3s ease;
     `;
 
-    document.body.appendChild(notification);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(notification);
 
     setTimeout(() => {
       notification.style.opacity = '1';
@@ -453,7 +453,7 @@ class ScreenshotExtension {
             }
         `;
         document.head.appendChild(style);
-        document.body.appendChild(popup);
+        (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(popup);
 
         setTimeout(() => {
             popup.classList.add('show');
