@@ -181,6 +181,8 @@ chrome.commands.onCommand.addListener((command, tab) => {
       action: 'captureScreenshot',
       source: 'shortcut'
     });
+  } else if (command === 'toggle-slide-capture') {
+    chrome.tabs.sendMessage(tab.id, { action: 'toggleSlideCapture' }).catch(() => {});
   }
 });
 

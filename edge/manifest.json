@@ -78,6 +78,13 @@
         "mac": "Command+Shift+S"
       },
       "description": "Pause video and capture screenshot"
+    },
+    "toggle-slide-capture": {
+      "suggested_key": {
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
+      },
+      "description": "Start or stop slide capture"
     }
   },
   "browser_specific_settings": {

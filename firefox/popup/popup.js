@@ -102,12 +102,27 @@ class PopupManager {
     });
   }
 
+  // The browser keeps the real key for each command, and users can change it
+  // (chrome://extensions/shortcuts, or about:addons in Firefox).
+  async showCommandShortcuts() {
+    try {
+      const commands = await chrome.commands.getAll();
+      const labels = { 'capture-screenshot': 'currentShortcut', 'toggle-slide-capture': 'slideShortcut' };
+      for (const command of commands) {
+        const el = document.getElementById(labels[command.name]);
+        if (el) el.textContent = command.shortcut || 'not set';
+      }
+    } catch (error) {
+      // Keep the defaults written in the page.
+    }
+  }
+
   updateUI() {
     document.getElementById('fullscreenOnlyToggle').checked = this.settings.fullscreenOnly;
     document.getElementById('autoHideToggle').checked = this.settings.autoHideControls;
     document.getElementById('annotationToggle').checked = this.settings.annotationMode;
 
-    document.getElementById('currentShortcut').textContent = 'Ctrl+Shift+S';
+    this.showCommandShortcuts();
     document.getElementById('alternativeShortcut').textContent = this.getKeyDisplayName(this.settings.fullscreenShortcut || 'shift+enter');
 
     if (this.currentTab && this.currentTab.url) {
