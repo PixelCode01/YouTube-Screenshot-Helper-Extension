@@ -4,6 +4,7 @@ Fixes since 1.2.0:
 - The editor has a Copy button that puts the image on the clipboard.
 - The editor's Highlight tool draws one box instead of smearing a stack of boxes while you drag.
 - In fullscreen, the "Screenshot saved" message and the editor now show up. They were drawn behind the fullscreen player, so Shift+Enter gave no feedback.
+- The fullscreen hint no longer disappears instantly after you change its duration in Settings.
 - Optional: copy every screenshot to the clipboard as well as saving it (Settings > Copy to Clipboard Too).
 - Slide capture (popup button or `Alt+Shift+S`): while a lecture plays, each slide is saved once, when the next one appears. The popup lists the shortcuts as you've set them.
 - File and folder names use your local date and time instead of UTC.
