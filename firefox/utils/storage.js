@@ -57,7 +57,7 @@ class StorageManager {
       includeTime: false,
       titleSeparator: ' - ',
       showFullscreenPopup: false,
-      fullscreenPopupDuration: 3000,
+      fullscreenPopupDuration: 3,
       useCustomPath: false,
       customDownloadPath: '',
       silentDownloads: false,
