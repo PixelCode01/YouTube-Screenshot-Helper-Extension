@@ -7,3 +7,4 @@ Thumbs.db
 backup_*/
 .vscode/
 .idea/
+dist/
