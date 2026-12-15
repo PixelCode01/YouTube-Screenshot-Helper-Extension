@@ -4,6 +4,7 @@
   "description": "Take clean screenshots of YouTube, Vimeo and Twitch videos with the player controls hidden",
   "scripts": {
     "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
     "lint:firefox": "npx --yes web-ext@8 lint --source-dir firefox",
     "package": "npm run package:chrome && npm run package:edge && npm run package:firefox",
     "package:chrome": "npx --yes web-ext@8 build --source-dir chrome --artifacts-dir dist --filename youtube-screenshot-helper-chrome-{version}.zip --overwrite-dest",

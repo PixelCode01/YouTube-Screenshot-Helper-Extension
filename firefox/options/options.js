@@ -1,3 +1,10 @@
+// Local date for previews and file names; toISOString() is UTC.
+function localDateString(d) {
+  d = d || new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
 // Folder names come from the user's Drive/OneDrive and site names are typed
 // in by the user, so escape them before building HTML strings.
 function escapeHtml(value) {
@@ -677,7 +684,7 @@ class OptionsManager {
       channel: 'TechChannel',
       playlist: 'Tutorial Series',
       title: 'Amazing Video Tutorial',
-  date: new Date().toISOString().split('T')[0],
+  date: localDateString(),
   time: new Date().toTimeString().slice(0, 5).replace(':', '-'),
       site: 'YouTube'
     };
@@ -741,7 +748,7 @@ class OptionsManager {
       .replace(/\{channel\}/g, data.channel || 'Unknown Channel')
       .replace(/\{playlist\}/g, data.playlist || 'Playlist')
       .replace(/\{title\}/g, data.title || 'Video Title')
-      .replace(/\{date\}/g, data.date || new Date().toISOString().split('T')[0])
+      .replace(/\{date\}/g, data.date || localDateString())
       .replace(/\{time\}/g, data.time || new Date().toTimeString().slice(0, 5).replace(':', '-'))
       .replace(/\{site\}/g, data.site || 'Website');
   }
@@ -1499,7 +1506,7 @@ class OptionsManager {
       
       const link = document.createElement('a');
       link.href = URL.createObjectURL(dataBlob);
-      link.download = `youtube-screenshot-helper-settings-${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `youtube-screenshot-helper-settings-${localDateString()}.json`;
       link.click();
       
 

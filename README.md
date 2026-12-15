@@ -69,11 +69,12 @@ The three folders started as copies and have drifted a little, so a fix in share
 
 ```bash
 npm run check          # manifests parse, versions match, referenced files exist, JS parses
+npm test               # filename template tests
 npm run lint:firefox   # Mozilla's web-ext linter
 npm run package        # store zips in dist/
 ```
 
-CI runs all three on every push and keeps the zips as a build artifact.
+CI runs all of these on every push and keeps the zips as a build artifact.
 
 ## More screenshots
 

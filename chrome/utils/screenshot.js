@@ -1,3 +1,16 @@
+// Local date/time for file and folder names. toISOString() is UTC, so near
+// midnight it gave a different day than the {time} and {hour} fields.
+function localDateString(d) {
+  d = d || new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function localDateTimeString(d) {
+  d = d || new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return localDateString(d) + '_' + pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds());
+}
+
 
 
 class ScreenshotManager {
@@ -572,11 +585,11 @@ class ScreenshotManager {
         folderName = metadata.title || 'Unknown Video';
         break;
       case 'date':
-        folderName = new Date().toISOString().split('T')[0];
+        folderName = localDateString();
         break;
       case 'channel-date':
         const channelName = metadata.channelName || 'Unknown Channel';
-        const date = new Date().toISOString().split('T')[0];
+        const date = localDateString();
         folderName = `${channelName}/${date}`;
         break;
       case 'channel-video':
@@ -585,7 +598,7 @@ class ScreenshotManager {
         folderName = `${channelName2}/${videoTitle}`;
         break;
       case 'date-channel':
-        const date2 = new Date().toISOString().split('T')[0];
+        const date2 = localDateString();
         const channelName3 = metadata.channelName || 'Unknown Channel';
         folderName = `${date2}/${channelName3}`;
         break;
@@ -1436,7 +1449,7 @@ class ScreenshotManager {
     }
     
     if (this.settings.includeDate) {
-      const date = new Date().toISOString().split('T')[0];
+      const date = localDateString();
       components.push(date);
     }
     
@@ -1464,9 +1477,9 @@ class ScreenshotManager {
       '{title}': metadata.title || 'video',
       '{chapter}': metadata.chapter || '',
       '{timestamp}': metadata.currentTime || '',
-      '{date}': now.toISOString().split('T')[0],
+      '{date}': localDateString(now),
       '{time}': now.toTimeString().split(' ')[0].substring(0, 5).replace(':', '-'),
-      '{datetime}': now.toISOString().replace('T', '_').replace(/[:.]/g, '-').split('.')[0],
+      '{datetime}': localDateTimeString(now),
       '{year}': now.getFullYear().toString(),
       '{month}': (now.getMonth() + 1).toString().padStart(2, '0'),
       '{day}': now.getDate().toString().padStart(2, '0'),
