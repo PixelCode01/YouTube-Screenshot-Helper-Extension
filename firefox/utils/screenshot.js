@@ -442,14 +442,18 @@ class ScreenshotManager {
     if (shouldShowPreview) {
       this.showAnnotationInterface(dataUrl, filename);
     } else {
-      await this.downloadScreenshot(dataUrl, filename);
-      
-
-      if (this.settings.uploadToCloud && this.settings.cloudService !== 'none') {
-        await this.uploadToCloud(dataUrl, filename);
-      }
+      await this.saveScreenshot(dataUrl, filename);
     }
+  }
 
+  // Used straight after capturing, or from the editor's Save button. The
+  // editor used to skip the cloud upload, and "saved" was shown as soon as
+  // the editor opened.
+  async saveScreenshot(dataUrl, filename) {
+    await this.downloadScreenshot(dataUrl, filename);
+    if (this.settings.uploadToCloud && this.settings.cloudService !== 'none') {
+      await this.uploadToCloud(dataUrl, filename);
+    }
     this.showNotification(`Screenshot saved as: ${filename}`, 'success');
   }
 
@@ -976,8 +980,8 @@ class ScreenshotManager {
       e.preventDefault();
       e.stopPropagation();
       const annotatedDataUrl = canvas.toDataURL('image/png');
-      this.downloadScreenshot(annotatedDataUrl, filename);
       document.body.removeChild(overlay);
+      this.saveScreenshot(annotatedDataUrl, filename).catch(() => {});
     });
 
 
