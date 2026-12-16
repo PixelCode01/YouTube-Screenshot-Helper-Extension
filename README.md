@@ -1,11 +1,8 @@
 # YouTube Screenshot Helper
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Release](https://img.shields.io/github/v/release/PixelCode01/YouTube-Screenshot-Helper-Extension)](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) [![Check](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/actions/workflows/check.yml/badge.svg)](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/actions/workflows/check.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos without the player controls in the way. Screenshots can be sorted into folders by channel, playlist or video title.
-
-Install it from [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ddamehdnkfbjjgpfelaapilddkpcjeop) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/youtube-screenshot-helper/). For Chrome, load it unpacked (below).
 
 ![Screenshot from 2025-06-22 20-26-14](https://github.com/user-attachments/assets/3a4986cd-2d0f-4f62-bc0f-32e229de7641)
 ![Screenshot from 2025-06-22 20-26-31](https://github.com/user-attachments/assets/d005c5dd-1288-4659-b040-f0f2bb9e5119)
@@ -20,11 +17,26 @@ Install it from [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail
 - Optional upload to Google Drive or OneDrive (Chrome and Edge)
 - Works on extra sites you add in the settings
 
-## Installing unpacked
+## Install
 
-**Chrome or Edge:** open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, click **Load unpacked** and pick the `chrome/` (or `edge/`) folder.
+| Browser | How |
+| --- | --- |
+| Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ddamehdnkfbjjgpfelaapilddkpcjeop) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/youtube-screenshot-helper/) |
+| Chrome, Brave, Opera, Vivaldi | [download the zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip), then follow the steps below |
 
-**Firefox:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `firefox/manifest.json`. Temporary add-ons are removed when Firefox restarts.
+The store versions update themselves. For Chrome:
+
+1. Download `youtube-screenshot-helper-chrome.zip` from the [latest release](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) and unzip it somewhere you'll keep it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json` in it).
+4. Optional: pin it from the puzzle-piece menu so the button is always visible.
+
+To update, download the new zip, replace the folder's contents and click the reload icon on the extension's card. Each release lists its SHA-256 checksums in `SHA256SUMS.txt`.
+
+### From source
+
+Clone the repository and load the `chrome/` or `edge/` folder the same way. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `firefox/manifest.json`. Temporary add-ons are removed when Firefox restarts.
 
 ## Cloud upload
 
@@ -75,6 +87,12 @@ npm run package        # store zips in dist/
 ```
 
 CI runs all of these on every push and keeps the zips as a build artifact.
+
+### Releasing
+
+1. Write the notes in `.github/release-notes.md`.
+2. `npm run set-version 1.2.2` (updates `package.json` and the three manifests).
+3. Commit and push. The Release workflow checks, packages and publishes `v1.2.2` with the zips and checksums. It can also be started by hand from the Actions tab; it skips versions that are already released.
 
 ## More screenshots
 
