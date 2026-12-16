@@ -391,7 +391,7 @@ class ScreenshotManager {
           this.context.drawImage(video, 0, 0, clientWidth, clientHeight);
           
 
-          const dataUrl = this.canvas.toDataURL('image/png', this.settings.screenshotQuality || 0.9);
+          const dataUrl = this.toImage(this.canvas);
           return dataUrl;
         } catch (error) {
         }
@@ -408,7 +408,7 @@ class ScreenshotManager {
           
           try {
             this.context.drawImage(video, 0, 0, 640, 360);
-            const dataUrl = this.canvas.toDataURL('image/png', this.settings.screenshotQuality || 0.9);
+            const dataUrl = this.toImage(this.canvas);
             return dataUrl;
           } catch (error) {
           }
@@ -426,7 +426,7 @@ class ScreenshotManager {
     this.context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
 
 
-    return this.canvas.toDataURL('image/png', this.settings.screenshotQuality || 0.9);
+    return this.toImage(this.canvas);
   }
 
   async processScreenshot(dataUrl, metadata = {}, forcePreview = false, skipAnnotation = false) {
@@ -437,13 +437,29 @@ class ScreenshotManager {
       ...metadata
     };
     
-    const filename = this.generateCustomFilename(combinedMetadata, this.settings.filenameTemplate);
+    const filename = this.withExtension(
+      this.generateCustomFilename(combinedMetadata, this.settings.filenameTemplate), dataUrl);
     const shouldShowPreview = !skipAnnotation && this.shouldShowPreview(forcePreview);
     if (shouldShowPreview) {
       this.showAnnotationInterface(dataUrl, filename);
     } else {
       await this.saveScreenshot(dataUrl, filename);
     }
+  }
+
+  // PNG, JPEG or WebP from the settings. The quality setting only applies to
+  // JPEG and WebP; it used to be passed with PNG, which ignores it.
+  toImage(canvas) {
+    const type = { jpeg: 'image/jpeg', webp: 'image/webp' }[this.settings?.imageFormat] || 'image/png';
+    return canvas.toDataURL(type, Number(this.settings?.screenshotQuality) || 0.9);
+  }
+
+  // The extension for what the browser really produced: one that can't
+  // encode WebP returns PNG instead.
+  withExtension(filename, dataUrl) {
+    const type = (/^data:([^;,]+)/.exec(dataUrl) || [])[1];
+    const ext = { 'image/jpeg': '.jpg', 'image/webp': '.webp' }[type] || '.png';
+    return filename.replace(/\.(png|jpe?g|webp)$/i, '') + ext;
   }
 
   // Used straight after capturing, or from the editor's Save button. The
@@ -678,6 +694,7 @@ class ScreenshotManager {
             </select>
           </div>
           <div class="tool-group">
+            <button class="copy-btn" title="Copy the image to the clipboard">Copy</button>
             <button class="download-btn">Save Screenshot</button>
           </div>
         </div>
@@ -979,11 +996,25 @@ class ScreenshotManager {
     overlay.querySelector('.download-btn').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const annotatedDataUrl = canvas.toDataURL('image/png');
+      const annotatedDataUrl = this.toImage(canvas);
       document.body.removeChild(overlay);
-      this.saveScreenshot(annotatedDataUrl, filename).catch(() => {});
+      this.saveScreenshot(annotatedDataUrl, this.withExtension(filename, annotatedDataUrl)).catch(() => {});
     });
 
+
+    overlay.querySelector('.copy-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      // Clipboards take PNG whatever the save format is.
+      canvas.toBlob(async (blob) => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          this.showNotification('Copied to the clipboard', 'success');
+        } catch (error) {
+          this.showNotification(`Couldn't copy: ${error.message}`, 'error');
+        }
+      }, 'image/png');
+    });
 
     overlay.querySelector('.close-btn').addEventListener('click', (e) => {
       e.preventDefault();

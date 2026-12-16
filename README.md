@@ -15,7 +15,8 @@ A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos w
 - Capture with `Ctrl+Shift+S`, the popup button, or `Shift+Enter` in fullscreen (all configurable)
 - Hides the player controls before capturing and puts them back afterwards
 - Names files from a template (title, channel, playlist, timestamp, date, site) and can put them in folders inside Downloads, e.g. `{channel}/{date}`
-- Optional editor before saving: pen, highlighter, arrows, rectangles, circles, text, crop and undo
+- Saves PNG, or JPEG or WebP at a quality you choose for smaller files
+- Optional editor before saving: pen, highlighter, arrows, rectangles, circles, text, crop and undo, and a Copy button that puts the image on the clipboard
 - Optional upload to Google Drive or OneDrive (Chrome and Edge)
 - Works on extra sites you add in the settings
 

@@ -40,6 +40,7 @@ class OptionsManager {
       fullscreenOnly: false,
       autoHideControls: true,
       screenshotQuality: 0.9,
+      imageFormat: 'png',
       annotationMode: false,
       preventDefault: true,
       captureDelay: 100,
@@ -117,6 +118,19 @@ class OptionsManager {
     this.setupToggle('silentDownloads');
     this.setupToggle('overrideSiteShortcuts');
     this.setupToggle('disablePreviewByDefault');
+
+    this.setupControl('imageFormat', 'change', (e) => {
+      this.updateSetting('imageFormat', e.target.value);
+      this.updateQualityVisibility();
+    });
+
+    // The slider used to have no handler, so it was never saved.
+    this.setupControl('screenshotQuality', 'input', (e) => {
+      document.getElementById('qualityValue').textContent = Number(e.target.value).toFixed(1);
+    });
+    this.setupControl('screenshotQuality', 'change', (e) => {
+      this.updateSetting('screenshotQuality', Number(e.target.value));
+    });
 
 
     this.setupControl('cloudService', 'change', (e) => {
@@ -346,11 +360,19 @@ class OptionsManager {
     });
 
 
+    const qualityValue = document.getElementById('qualityValue');
+    if (qualityValue) qualityValue.textContent = Number(this.settings.screenshotQuality || 0.9).toFixed(1);
+    this.updateQualityVisibility();
     this.updateCustomPathVisibility();
     this.updateCloudServiceVisibility();
     this.updateFolderOrganizationVisibility();
     this.updateFolderPreview();
     this.populateSitesList();
+  }
+
+  updateQualityVisibility() {
+    const row = document.getElementById('qualitySetting');
+    if (row) row.style.display = (this.settings.imageFormat || 'png') === 'png' ? 'none' : '';
   }
 
   updateCustomPathVisibility() {

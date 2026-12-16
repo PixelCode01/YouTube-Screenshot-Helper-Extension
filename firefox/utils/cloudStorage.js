@@ -360,7 +360,7 @@ class CloudStorageManager {
       'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
       JSON.stringify(metadata) +
       delimiter +
-      'Content-Type: image/png\r\n' +
+      `Content-Type: ${(/^data:([^;,]+)/.exec(dataUrl) || [])[1] || 'image/png'}\r\n` +
       'Content-Transfer-Encoding: base64\r\n\r\n' +
       dataUrl.split(',')[1] +
       closeDelimiter;
