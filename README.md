@@ -6,9 +6,9 @@ A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos w
 
 **[Try it in your browser](https://pixelcode01.github.io/YouTube-Screenshot-Helper-Extension/)**: the extension's capture code and editor running on a sample video, no install needed.
 
-![Capturing a frame, marking it up in the editor, then slide capture saving one screenshot per slide](docs/demo.gif)
+![Setting folders to channel and playlist once, then capturing with Ctrl+Shift+S and Shift+Enter in fullscreen; each screenshot lands in its channel's folder](docs/demo.gif)
 
-The same run as a [video (MP4, 49 s)](docs/demo.mp4). It's the real Chrome build on a mock watch page, with the popup open on the right.
+The real Chrome build on a mock watch page: [as a video (MP4, 45 s)](docs/demo.mp4). A second one shows [the editor and slide capture](docs/editor-and-slides.mp4).
 
 ![Screenshot from 2025-06-22 20-26-14](https://github.com/user-attachments/assets/3a4986cd-2d0f-4f62-bc0f-32e229de7641)
 ![Screenshot from 2025-06-22 20-26-31](https://github.com/user-attachments/assets/d005c5dd-1288-4659-b040-f0f2bb9e5119)
