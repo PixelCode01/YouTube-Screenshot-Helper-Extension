@@ -1,6 +1,6 @@
 {
   "name": "youtube-screenshot-helper",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Take clean screenshots of YouTube, Vimeo and Twitch videos with the player controls hidden",
   "scripts": {
     "check": "node scripts/check.mjs",
