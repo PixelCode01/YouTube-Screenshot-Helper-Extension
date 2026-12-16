@@ -429,6 +429,114 @@ class ScreenshotManager {
     return this.toImage(this.canvas);
   }
 
+  // Slide capture: while the video plays, compare a small grey copy of the
+  // frame with the one from the previous look. When a large part of the
+  // picture changes at once (a new slide), the previous frame, the old slide
+  // with everything it ended up showing, is saved. Gradual changes such as
+  // bullet points appearing don't count, and nothing is saved while the
+  // picture keeps moving (a talking head).
+  get slideCaptureRunning() {
+    return !!this.slideCapture;
+  }
+
+  toggleSlideCapture() {
+    if (this.slideCapture) {
+      this.stopSlideCapture();
+      return false;
+    }
+    this.startSlideCapture();
+    return true;
+  }
+
+  startSlideCapture(intervalMs = 1500) {
+    if (this.slideCapture) return;
+    if (!this.findVideoElement()) throw new Error('No video found on this page');
+    const sample = document.createElement('canvas');
+    sample.width = 160;
+    sample.height = 90;
+    this.slideCapture = {
+      sample,
+      context: sample.getContext('2d', { willReadFrequently: true }),
+      last: null,        // { signature, frame, steady } from the previous look
+      savedSignature: null,
+      count: 0,
+      busy: false,
+    };
+    this.slideCapture.timer = setInterval(() => this.slideCaptureTick(), intervalMs);
+    this.showNotification('Slide capture on: each slide is saved when the next one appears', 'success');
+  }
+
+  async stopSlideCapture(reason = '') {
+    const state = this.slideCapture;
+    if (!state) return;
+    clearInterval(state.timer);
+    this.slideCapture = null;
+    // The slide on screen now has no next slide to trigger it.
+    if (!reason && state.last && state.last.steady) await this.saveSlide(state, state.last);
+    const saved = `${state.count} slide${state.count === 1 ? '' : 's'} saved`;
+    this.showNotification(reason ? `Slide capture stopped: ${reason} (${saved})` : `Slide capture off, ${saved}`,
+      reason ? 'error' : 'success');
+  }
+
+  slideSignature(video, state = this.slideCapture) {
+    const { context, sample } = state;
+    context.drawImage(video, 0, 0, sample.width, sample.height);
+    const { data } = context.getImageData(0, 0, sample.width, sample.height);
+    const grey = new Uint8Array(data.length / 4);
+    for (let i = 0; i < grey.length; i++) {
+      grey[i] = (data[i * 4] * 299 + data[i * 4 + 1] * 587 + data[i * 4 + 2] * 114) / 1000;
+    }
+    return grey;
+  }
+
+  // Share of pixels, in percent, whose brightness changed noticeably.
+  slideDifference(a, b) {
+    let changed = 0;
+    for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 32) changed++;
+    return changed / a.length * 100;
+  }
+
+  async slideCaptureTick() {
+    const NEW_SLIDE = 3;  // percent of pixels; a new slide is ~6%, a bullet point ~1.5%
+    const state = this.slideCapture;
+    if (!state || state.busy) return;
+    const video = this.findVideoElement();
+    if (!video || video.paused || video.ended || !video.videoWidth) return;
+    state.busy = true;
+    try {
+      let signature;
+      try {
+        signature = this.slideSignature(video, state);
+      } catch (error) {
+        this.stopSlideCapture("this video can't be read (cross-origin)");
+        return;
+      }
+      const last = state.last;
+      const jump = last ? this.slideDifference(signature, last.signature) : 0;
+      if (last && jump > NEW_SLIDE && last.steady) await this.saveSlide(state, last);
+
+      const frame = last?.frame || document.createElement('canvas');
+      frame.width = video.videoWidth;
+      frame.height = video.videoHeight;
+      frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
+      state.last = { signature, frame, time: video.currentTime, steady: !!last && jump <= NEW_SLIDE };
+    } catch (error) {
+      console.error('Slide capture failed:', error);
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async saveSlide(state, slide) {
+    const NEW_SLIDE = 3;
+    if (state.savedSignature && this.slideDifference(slide.signature, state.savedSignature) <= NEW_SLIDE) return;
+    state.savedSignature = slide.signature;
+    state.count += 1;
+    await this.updateSettings();
+    // Name the file after when the slide was on screen, not when the next one appeared.
+    await this.processScreenshot(this.toImage(slide.frame), { currentTime: this.formatVideoTime(slide.time) }, false, true);
+  }
+
   async processScreenshot(dataUrl, metadata = {}, forcePreview = false, skipAnnotation = false) {
 
     await this.updateSettings();
@@ -1440,22 +1548,22 @@ class ScreenshotManager {
     try {
       const video = this.findVideoElement();
       if (video && !isNaN(video.currentTime)) {
-        const time = Math.floor(video.currentTime);
-        const hours = Math.floor(time / 3600);
-        const minutes = Math.floor((time % 3600) / 60);
-        const seconds = time % 60;
-        
-        if (hours > 0) {
-          return `${hours.toString().padStart(2, '0')}-${minutes.toString().padStart(2, '0')}-${seconds.toString().padStart(2, '0')}`;
-        } else {
-          return `${minutes.toString().padStart(2, '0')}-${seconds.toString().padStart(2, '0')}`;
-        }
+        return this.formatVideoTime(video.currentTime);
       }
     } catch (error) {
       console.warn('Error getting current time:', error);
     }
     
     return '';
+  }
+
+  formatVideoTime(currentTime) {
+    const time = Math.floor(currentTime);
+    const pad = n => n.toString().padStart(2, '0');
+    const hours = Math.floor(time / 3600);
+    const minutes = Math.floor((time % 3600) / 60);
+    const seconds = time % 60;
+    return hours > 0 ? `${pad(hours)}-${pad(minutes)}-${pad(seconds)}` : `${pad(minutes)}-${pad(seconds)}`;
   }
 
   generateCustomFilename(metadata, template = null) {
