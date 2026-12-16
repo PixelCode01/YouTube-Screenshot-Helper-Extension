@@ -8,6 +8,6 @@ Fixes since 1.2.0:
 Downloads:
 
 - `youtube-screenshot-helper-chrome.zip`: Chrome, Brave and other Chromium browsers. Unzip it and load the folder unpacked (see the README).
-- `youtube-screenshot-helper-edge.zip`: Edge, same steps. The [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ddamehdnkfbjjgpfelaapilddkpcjeop) version updates itself.
-- `youtube-screenshot-helper-firefox.zip`: the Firefox source package. For normal use install it from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/youtube-screenshot-helper/).
+- `youtube-screenshot-helper-edge.zip`: Edge, same steps at `edge://extensions`.
+- `youtube-screenshot-helper-firefox.zip`: the Firefox build. It's unsigned, so Firefox only loads it temporarily (`about:debugging`).
 - `SHA256SUMS.txt`: checksums for the zips.
