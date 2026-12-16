@@ -4,6 +4,8 @@
 // - manifest.json parses and its version matches package.json
 // - every file a manifest or HTML page points at actually exists
 // - every .js file parses (node --check)
+// - HTML pages have no inline event handlers (MV3 blocks them)
+// - files shared between builds are still identical
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -13,6 +15,28 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const browsers = ["chrome", "edge", "firefox"];
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const problems = [];
+
+// Files that are meant to be the same in more than one build. A fix in one
+// copy has to go into the others too; this keeps them from drifting apart.
+const shared = {
+  "chrome edge firefox": [
+    "content/content.js",
+    "content/youtube.js",
+    "popup/popup.js",
+    "options/options.css",
+    "styles/content.css",
+    "utils/cloudConfig.js",
+    "utils/cloudStorage.js",
+    "utils/keyHandler.js",
+    "utils/screenshot.js",
+    "utils/storage.js",
+    "icons/icon16.png",
+    "icons/icon48.png",
+    "icons/icon128.png",
+  ],
+  "chrome edge": ["background/background.js", "popup/popup.css"],
+  "edge firefox": ["options/options.js"],
+};
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -62,6 +86,9 @@ for (const browser of browsers) {
   const files = walk(dir);
   for (const html of files.filter((f) => f.endsWith(".html"))) {
     const text = readFileSync(html, "utf8");
+    for (const [attr] of text.matchAll(/\son[a-z]+=["']/g)) {
+      problems.push(`${relative(root, html)}: inline handler ${attr.trim()}... (use addEventListener)`);
+    }
     for (const [, src] of text.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) {
       if (/^(https?:|data:|#)/.test(src)) continue;
       if (!existsSync(join(dirname(html), src))) {
@@ -75,6 +102,19 @@ for (const browser of browsers) {
       execFileSync(process.execPath, ["--check", js], { stdio: "pipe" });
     } catch (e) {
       problems.push(`${relative(root, js)}: ${e.stderr.toString().split("\n").slice(0, 5).join(" ")}`);
+    }
+  }
+}
+
+for (const [group, files] of Object.entries(shared)) {
+  const [first, ...rest] = group.split(" ");
+  for (const file of files) {
+    const base = readFileSync(join(root, first, file));
+    for (const other of rest) {
+      const path = join(root, other, file);
+      if (!existsSync(path) || !base.equals(readFileSync(path))) {
+        problems.push(`${other}/${file} differs from ${first}/${file}; copy the change to every build`);
+      }
     }
   }
 }

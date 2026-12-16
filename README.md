@@ -65,10 +65,10 @@ Each browser has its own folder that loads as-is:
 | `edge/` | MV3, service worker | no nested download folders, uses `browser-polyfill.js` |
 | `firefox/` | MV2, background page | no Drive or OneDrive |
 
-The three folders started as copies and have drifted a little, so a fix in shared code (`content/`, `utils/screenshot.js`, `utils/cloudStorage.js`) usually has to go into all three.
+The three folders started as copies. Code that should stay the same (`content/`, `utils/`, `popup/popup.js` and a few more) is listed in `scripts/check.mjs`, and the check fails if one copy changes without the others.
 
 ```bash
-npm run check          # manifests parse, versions match, referenced files exist, JS parses
+npm run check          # manifests, referenced files, JS syntax, no inline handlers, shared files in sync
 npm test               # filename template tests
 npm run lint:firefox   # Mozilla's web-ext linter
 npm run package        # store zips in dist/
