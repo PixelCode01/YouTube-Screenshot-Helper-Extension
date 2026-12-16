@@ -833,7 +833,7 @@ class ScreenshotManager {
       </div>
     `;
 
-    document.body.appendChild(overlay);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(overlay);
 
 
     const canvas = overlay.querySelector('.annotation-canvas');
@@ -1194,7 +1194,8 @@ class ScreenshotManager {
     notification.textContent = message;
     
 
-    document.body.appendChild(notification);
+    // Inside the fullscreen element, or it is hidden behind the video.
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(notification);
 
 
     setTimeout(() => {
@@ -1726,7 +1727,7 @@ class ScreenshotManager {
     textOverlay.style.left = (canvasRect.left + (x / scaleX)) + 'px';
     textOverlay.style.top = (canvasRect.top + (y / scaleY)) + 'px';
     
-    document.body.appendChild(textOverlay);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(textOverlay);
     textInput.focus();
     
     const addText = () => {
