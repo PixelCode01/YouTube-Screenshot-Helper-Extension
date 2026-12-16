@@ -7,6 +7,7 @@ out=${1:-_site}
 rm -rf "$out"
 mkdir -p "$out/utils" "$out/content" "$out/styles"
 cp demo/index.html demo/shim.js demo/lecture.js "$out/"
+cp docs/demo.mp4 "$out/"
 cp chrome/utils/storage.js chrome/utils/keyHandler.js chrome/utils/screenshot.js "$out/utils/"
 cp chrome/content/content.js "$out/content/"
 cp chrome/styles/content.css "$out/styles/"
