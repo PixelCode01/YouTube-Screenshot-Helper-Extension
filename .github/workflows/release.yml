@@ -1,0 +1,63 @@
+name: Release
+
+# Publishes a GitHub release when the version in package.json has no
+# release yet. To release: write .github/release-notes.md, run
+# `npm run set-version x.y.z`, commit and push.
+
+on:
+  push:
+    branches: [master]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read version
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check and test
+        if: steps.meta.outputs.exists != 'true'
+        run: |
+          npm run check
+          npm test
+          npm run lint:firefox
+
+      - name: Build zips
+        if: steps.meta.outputs.exists != 'true'
+        run: |
+          npm run package
+          mkdir release
+          # fixed names, so releases/latest/download/<name> always works
+          for browser in chrome edge firefox; do
+            cp dist/youtube-screenshot-helper-$browser-*.zip release/youtube-screenshot-helper-$browser.zip
+          done
+          cd release && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Publish
+        if: steps.meta.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.meta.outputs.tag }}" release/* \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.meta.outputs.tag }}" \
+            --notes-file .github/release-notes.md
