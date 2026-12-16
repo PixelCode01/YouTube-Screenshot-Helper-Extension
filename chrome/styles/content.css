@@ -162,6 +162,7 @@
   border-radius: 4px !important;
   cursor: crosshair !important;
   display: block !important;
+  margin: 0 auto !important;
 }
 
 .annotation-canvas.crop-mode {

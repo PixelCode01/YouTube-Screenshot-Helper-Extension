@@ -475,7 +475,8 @@ kbd {
   }
 }
 
-.action-btn.secondary.running {
-  border-color: #e53935;
-  color: #e53935;
+.action-btn.secondary.running,
+.action-btn.secondary.running:hover {
+  background: #d32f2f;
+  color: #ffffff;
 }

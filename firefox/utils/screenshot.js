@@ -1016,7 +1016,11 @@ class ScreenshotManager {
         ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
         ctx.stroke();
       } else if (currentTool === 'highlight') {
-
+        // Redraw from the snapshot, or every mousemove stacks another
+        // translucent box on top of the last one.
+        if (originalImageData) {
+          ctx.putImageData(originalImageData, 0, 0);
+        }
         ctx.globalCompositeOperation = 'multiply';
         ctx.globalAlpha = 0.3;
         ctx.beginPath();
