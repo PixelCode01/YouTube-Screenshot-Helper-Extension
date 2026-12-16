@@ -8,3 +8,4 @@ backup_*/
 .vscode/
 .idea/
 dist/
+_site/

@@ -4,6 +4,8 @@
 
 A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos without the player controls in the way. Screenshots can be sorted into folders by channel, playlist or video title.
 
+**[Try it in your browser](https://pixelcode01.github.io/YouTube-Screenshot-Helper-Extension/)**: the extension's capture code and editor running on a sample video, no install needed.
+
 ![Screenshot from 2025-06-22 20-26-14](https://github.com/user-attachments/assets/3a4986cd-2d0f-4f62-bc0f-32e229de7641)
 ![Screenshot from 2025-06-22 20-26-31](https://github.com/user-attachments/assets/d005c5dd-1288-4659-b040-f0f2bb9e5119)
 ![Screenshot from 2025-06-22 20-26-40](https://github.com/user-attachments/assets/3c1ac805-7572-455a-88f8-cf1019a5da18)
