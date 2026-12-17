@@ -459,7 +459,9 @@ class ScreenshotExtension {
             popup.classList.add('show');
         }, 50);
 
-        const duration = this.settings.fullscreenPopupDuration || 3000;
+        // Settings saves seconds (1-10); older installs may still hold milliseconds.
+        const raw = Number(this.settings.fullscreenPopupDuration) || 3;
+        const duration = raw < 100 ? raw * 1000 : raw;
         setTimeout(() => {
             popup.classList.remove('show');
             setTimeout(() => {
