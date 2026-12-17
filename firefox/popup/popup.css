@@ -67,6 +67,10 @@ body {
   border-radius: 50%;
 }
 
+.status-dot.inactive {
+  background: #f44336;
+}
+
 
 .popup-content {
   padding: 20px;
@@ -102,6 +106,10 @@ body {
   height: 8px;
   background: #4caf50;
   border-radius: 50%;
+}
+
+.site-indicator.unsupported {
+  background: #f44336;
 }
 
 .site-text {
@@ -265,6 +273,10 @@ body {
 
 .shortcut-desc {
   color: #555555;
+}
+
+.shortcut-display + .shortcut-display {
+  margin-top: 6px;
 }
 
 kbd {
