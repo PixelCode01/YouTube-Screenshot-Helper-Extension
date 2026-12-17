@@ -5,7 +5,7 @@ Fixes since 1.2.0:
 - The editor's Highlight tool draws one box instead of smearing a stack of boxes while you drag.
 - In fullscreen, the "Screenshot saved" message and the editor now show up. They were drawn behind the fullscreen player, so Shift+Enter gave no feedback.
 - Optional: copy every screenshot to the clipboard as well as saving it (Settings > Copy to Clipboard Too).
-- Slide capture (popup button): while a lecture plays, each slide is saved once, when the next one appears.
+- Slide capture (popup button or `Alt+Shift+S`): while a lecture plays, each slide is saved once, when the next one appears. The popup lists the shortcuts as you've set them.
 - File and folder names use your local date and time instead of UTC.
 - Screenshots of videos whose title ends in dots (like "Part 1..."), starts with a dot, or channels named like a Windows device (CON, NUL) now save into their folder. Chrome refused those names and the screenshot ended up outside the folder.
 - The Reset to Default and Copy Preview buttons under the file name template now work.
