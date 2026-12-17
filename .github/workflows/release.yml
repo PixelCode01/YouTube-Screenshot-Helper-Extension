@@ -1,13 +1,16 @@
 name: Release
 
-# Publishes a GitHub release when the version in package.json has no
-# release yet. To release: write .github/release-notes.md, run
-# `npm run set-version x.y.z`, commit and push.
+# Publishes a GitHub release for the version in package.json. To release:
+# write .github/release-notes.md, run `npm run set-version x.y.z`, commit
+# and push. If that version is already released, its zips and notes are
+# rebuilt and replaced and its tag moved to the new commit, so fixes can go
+# into the current release without a new version. Releases newer than
+# package.json (after lowering the version) are deleted.
 
 on:
   push:
     branches: [master]
-    paths: [package.json]
+    paths: [package.json, .github/release-notes.md]
   workflow_dispatch:
 
 permissions:
@@ -30,19 +33,31 @@ jobs:
           version=$(node -p "require('./package.json').version")
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           if gh release view "v$version" > /dev/null 2>&1; then
-            echo "v$version is already released"
+            echo "v$version is already released, its files will be replaced"
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Delete releases newer than package.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(node -p "require('./package.json').version")
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
+            v=${tag#v}
+            newest=$(printf '%s\n%s\n' "$v" "$current" | sort -V | tail -1)
+            if [ "$v" != "$current" ] && [ "$newest" = "$v" ]; then
+              echo "deleting $tag"
+              gh release delete "$tag" --yes --cleanup-tag
+            fi
+          done
+
       - name: Check and test
-        if: steps.meta.outputs.exists != 'true'
         run: |
           npm run check
           npm test
           npm run lint:firefox
 
       - name: Build zips
-        if: steps.meta.outputs.exists != 'true'
         run: |
           npm run package
           mkdir release
@@ -61,3 +76,14 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "${{ steps.meta.outputs.tag }}" \
             --notes-file .github/release-notes.md
+
+      - name: Replace the files of the existing release
+        if: steps.meta.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.meta.outputs.tag }}"
+          git tag -f "$tag" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$tag"
+          gh release upload "$tag" release/* --clobber
+          gh release edit "$tag" --notes-file .github/release-notes.md
