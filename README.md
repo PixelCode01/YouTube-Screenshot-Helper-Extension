@@ -16,12 +16,12 @@ The real Chrome build on a mock watch page: [as a video (MP4, 45 s)](docs/demo.m
 
 ## What it does
 
-- Capture with `Ctrl+Shift+S`, the popup button, or `Shift+Enter` in fullscreen (all configurable)
+- Capture with `Ctrl+Shift+S`, the popup button, or `Shift+Enter` in fullscreen (all configurable; the browser shortcuts at `chrome://extensions/shortcuts`, and the popup shows the ones you've set)
 - Hides the player controls before capturing and puts them back afterwards
 - Names files from a template (title, channel, playlist, timestamp, date, site) and can put them in folders inside Downloads, e.g. `{channel}/{date}`
 - Saves PNG, or JPEG or WebP at a quality you choose for smaller files
 - Can copy each screenshot to the clipboard as well, for pasting straight into notes
-- Slide capture: while a lecture plays, saves each slide once, when the next one appears, with everything it ended up showing
+- Slide capture: while a lecture plays, saves each slide once, when the next one appears, with everything it ended up showing. Turn it on and off with `Alt+Shift+S` or the popup button
 - Optional editor before saving: pen, highlighter, arrows, rectangles, circles, text, crop and undo, and a Copy button that puts the image on the clipboard
 - Optional upload to Google Drive or OneDrive (Chrome and Edge)
 - Works on extra sites you add in the settings
