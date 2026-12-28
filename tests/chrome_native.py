@@ -188,6 +188,15 @@ def check_extension(context, downloads):
     page.wait_for_function("document.querySelector('video').videoWidth")
     button.click()
     expect_files(8, 480)
+
+    # A single-page navigation can keep the video element and replace its source.
+    shortcut("alt+shift+s")
+    page.get_by_text("Slide capture on:", exact=False).wait_for()
+    page.evaluate("history.pushState({}, '', '/embed/lecture?t=30')")
+    page.wait_for_timeout(3400)
+    page.evaluate("history.pushState({}, '', '/embed/next')")
+    page.get_by_text("Slide capture off, 1 slide saved", exact=False).wait_for()
+    expect_files(9, 480)
     assert not errors, errors
 
 

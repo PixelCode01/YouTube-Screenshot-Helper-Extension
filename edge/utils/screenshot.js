@@ -303,6 +303,14 @@ class ScreenshotManager {
     return true;
   }
 
+  youtubeVideoId() {
+    const { hostname, href } = window.location;
+    if (!href || !/(^|\.)youtube(?:-nocookie)?\.com$/.test(hostname)) return null;
+    const url = new URL(href);
+    if (url.pathname === '/watch') return url.searchParams.get('v');
+    return url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1] || null;
+  }
+
   startSlideCapture(intervalMs = 1500) {
     if (this.slideCapture) return;
     const video = this.findVideoElement();
@@ -316,6 +324,7 @@ class ScreenshotManager {
     sample.height = 90;
     this.slideCapture = {
       video,
+      videoId: this.youtubeVideoId(),
       sample,
       context: sample.getContext('2d', { willReadFrequently: true }),
       last: null,        // { signature, frame, steady } from the previous look
@@ -367,7 +376,10 @@ class ScreenshotManager {
     const state = this.slideCapture;
     if (!state || state.busy) return;
     const video = state.video;
-    if (video.ended || !video.isConnected) return this.stopSlideCapture();
+    // YouTube may reuse the same video element for the next watch page.
+    if (video.ended || !video.isConnected || (state.videoId && this.youtubeVideoId() !== state.videoId)) {
+      return this.stopSlideCapture();
+    }
     if (this.settings.fullscreenOnly && !this.isInFullscreen()) return;
     if (video.paused || !video.videoWidth) return;
     state.busy = true;
@@ -424,7 +436,7 @@ class ScreenshotManager {
     const folderPath = this.generateFolderPath(combinedMetadata);
     const shouldShowPreview = !skipAnnotation && this.shouldShowPreview(forcePreview);
     if (shouldShowPreview) {
-      this.showAnnotationInterface(dataUrl, filename, folderPath);
+      await this.showAnnotationInterface(dataUrl, filename, folderPath);
     } else {
       await this.saveScreenshot(dataUrl, filename, folderPath);
     }
@@ -590,7 +602,13 @@ class ScreenshotManager {
     document.body.removeChild(link);
   }
 
-  showAnnotationInterface(dataUrl, filename, folderPath) {
+  async showAnnotationInterface(dataUrl, filename, folderPath) {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    if (document.querySelector('.screenshot-annotation-overlay')) {
+      throw new Error('Save or close the current screenshot before opening another');
+    }
 
     const overlay = document.createElement('div');
     overlay.className = 'screenshot-annotation-overlay';
@@ -638,19 +656,13 @@ class ScreenshotManager {
     `;
 
     const canvas = overlay.querySelector('.annotation-canvas');
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0);
-      
-
-      overlay.querySelector('.canvas-hint').remove();
-      this.setupAnnotationTools(overlay, canvas, filename, folderPath);
-      (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(overlay);
-    };
-    img.src = dataUrl;
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    overlay.querySelector('.canvas-hint').remove();
+    this.setupAnnotationTools(overlay, canvas, filename, folderPath);
+    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(overlay);
   }
 
   setupAnnotationTools(overlay, canvas, filename, folderPath) {
@@ -739,7 +751,7 @@ class ScreenshotManager {
       const scaleY = canvas.height / rect.height;
       startX = (e.clientX - rect.left) * scaleX;
       startY = (e.clientY - rect.top) * scaleY;
-      
+      if (currentTool === 'text') return;
 
       pushToUndoStack();
       originalImageData = undoStack[undoStack.length - 1];
@@ -845,7 +857,7 @@ class ScreenshotManager {
     });
 
     canvas.addEventListener('pointercancel', () => {
-      if (isDrawing) undo();
+      if (isDrawing && currentTool !== 'text') undo();
       isDrawing = false;
     });
 
@@ -867,7 +879,7 @@ class ScreenshotManager {
         canvas.height = height;
         ctx.putImageData(originalImageData, -Math.min(startX, endX), -Math.min(startY, endY));
       } else if (currentTool === 'text') {
-        this.createTextInput(overlay, canvas, ctx, startX, startY);
+        this.createTextInput(overlay, canvas, ctx, startX, startY, pushToUndoStack);
       }
     });
 
@@ -1332,7 +1344,7 @@ class ScreenshotManager {
     return screenshotFilename(this.settings, metadata, template);
   }
 
-  createTextInput(overlay, canvas, ctx, x, y) {
+  createTextInput(overlay, canvas, ctx, x, y, beforeDraw) {
 
     const textOverlay = document.createElement('div');
     textOverlay.style.cssText = `
@@ -1400,6 +1412,7 @@ class ScreenshotManager {
     const addText = () => {
       const text = textInput.value.trim();
       if (text) {
+        beforeDraw();
         const color = overlay.querySelector('.color-picker').value;
         const lineWidth = parseInt(overlay.querySelector('.line-width-select').value);
         

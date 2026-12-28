@@ -1,10 +1,14 @@
-"""Run after serving the built demo on port 8000."""
+"""Run after sh demo/build.sh _site."""
 
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
 def check_editor(page):
-    page.goto("http://127.0.0.1:8000/")
+    page.route("http://localhost/**", lambda route: route.fulfill(
+        path=Path("_site") / route.request.url.split("localhost/")[1]
+    ))
+    page.goto("http://localhost/index.html")
     page.wait_for_function("window.screenshotManager && document.querySelector('#lecture').videoWidth")
     page.check("#editor")
     page.click("#capture")
@@ -24,6 +28,18 @@ def check_editor(page):
         page.mouse.up()
 
     original = pixels()
+    page.click('[data-tool="text"]')
+    canvas.click(position={"x": 80, "y": 90})
+    page.keyboard.type("Lecture notes")
+    page.keyboard.press("Enter")
+    assert pixels() != original
+    canvas.click(position={"x": 160, "y": 150})
+    page.keyboard.press("Escape")
+    page.click(".undo-btn")
+    assert pixels() == original, "Cancelling text consumed the next undo"
+    page.evaluate("window.screenshotManager.captureScreenshot()")
+    page.wait_for_timeout(250)
+    assert canvas.count() == 1, "A second editor covered unsaved work"
     crop(120)
     assert pixels() != original
     page.click(".undo-btn")

@@ -8,7 +8,7 @@ function fixture() {
   const window = { location: { hostname: 'www.youtube.com' } };
   const context = vm.createContext({
     window, document: { readyState: 'loading', addEventListener() {} },
-    console: { error() {} }, setTimeout, clearInterval,
+    console: { error() {} }, setTimeout, clearInterval, URL,
   });
   for (const file of ['utils/storage', 'utils/screenshot', 'content/content']) {
     vm.runInContext(readFileSync(new URL('../chrome/' + file + '.js', import.meta.url), 'utf8'), context);
@@ -175,4 +175,24 @@ test('OneDrive receives the encoded image type', async () => {
   cloud.ensureToken = async () => ({});
   await cloud.uploadToOneDrive('data:image/webp;base64,YQ==', 'sample.webp');
   assert.equal(requests, 1);
+});
+
+test('a reused YouTube player stops saving slides when the video changes', async () => {
+  const { manager, video, window } = fixture();
+  const last = { steady: true };
+  manager.slideCapture = { video, last, count: 0, videoId: 'first' };
+  window.location.href = 'https://www.youtube.com/watch?v=second';
+  const saved = [];
+  manager.saveSlide = async (_, slide) => saved.push(slide);
+  await manager.slideCaptureTick();
+  assert.equal(manager.slideCaptureRunning, false);
+  assert.deepEqual(saved, [last]);
+});
+
+test('adding a YouTube timestamp does not interrupt slide capture', async () => {
+  const { manager, video, window } = fixture();
+  manager.slideCapture = { video, count: 0, videoId: 'first' };
+  window.location.href = 'https://www.youtube.com/watch?v=first&t=120s';
+  await manager.slideCaptureTick();
+  assert.equal(manager.slideCaptureRunning, true);
 });
