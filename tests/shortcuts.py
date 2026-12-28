@@ -1,5 +1,6 @@
 """Exercise the content scripts on a local watch page with the demo storage shim."""
 
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -39,6 +40,6 @@ def check_shortcuts(page):
 
 if __name__ == "__main__":
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path="/usr/bin/chromium")
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_BINARY", "/usr/bin/chromium"))
         check_shortcuts(browser.new_page())
         browser.close()

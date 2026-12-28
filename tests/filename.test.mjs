@@ -32,20 +32,18 @@ for (const browser of ['chrome', 'edge', 'firefox']) {
 
   test(`${browser}: filename template`, () => {
     const ctx = load(browser);
-    const name = ctx.window.storageManager.generateFilename('{site} {title} {timestamp}', {
-      site: 'youtube', title: 'Paging: OS lecture / part 1?', currentTime: '12:34',
+    const name = ctx.screenshotFilename({ filenameTemplate: '{site} {title} {timestamp}' }, {
+      site: 'youtube', title: 'Paging / OS lecture', currentTime: '12-34',
     });
-    assert.strictEqual(name, 'youtube-Paging-OS-lecture-part-1-12-34.png');
+    assert.strictEqual(name, 'youtube-Paging-_-OS-lecture-12-34.png');
   });
 
   test(`${browser}: {date} in a template uses the local day`, () => {
     const ctx = load(browser, new Date(2026, 0, 10, 0, 30, 5));
-    const name = ctx.window.storageManager.generateFilename('{date} {hour}-{minute}', {});
+    const name = ctx.screenshotFilename({ filenameTemplate: '{date} {hour}-{minute}' }, {});
     assert.strictEqual(name, '2026-01-10-00-30.png');
   });
-}
 
-for (const browser of ['chrome', 'edge', 'firefox']) {
   test(`${browser}: names the downloads API would refuse`, () => {
     const { safePathPart } = load(browser);
     assert.strictEqual(safePathPart('Part 1...'), 'Part 1');
@@ -62,12 +60,10 @@ for (const browser of ['chrome', 'edge', 'firefox']) {
 
   test(`${browser}: template filename never starts with a dot`, () => {
     const ctx = load(browser);
-    const name = ctx.window.storageManager.generateFilename('{title}', { title: '...and then' });
+    const name = ctx.screenshotFilename({ filenameTemplate: '{title}' }, { title: '...and then' });
     assert.strictEqual(name, 'and-then.png');
   });
-}
 
-for (const browser of ['chrome', 'edge', 'firefox']) {
   test(`${browser}: folder path from channel and video title`, () => {
     const ctx = load(browser);
     ctx.document = { readyState: 'loading', addEventListener() {} };

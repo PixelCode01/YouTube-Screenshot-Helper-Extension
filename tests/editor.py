@@ -1,5 +1,6 @@
 """Run after sh demo/build.sh _site."""
 
+import os
 from base64 import b64decode
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -7,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 def check_editor(page):
     page.route("http://localhost/**", lambda route: route.fulfill(
-        path=Path("_site") / route.request.url.split("localhost/")[1]
+        path=Path(os.getenv("DEMO_DIR", "_site")) / route.request.url.split("localhost/")[1]
     ))
     page.goto("http://localhost/index.html")
     page.wait_for_function("window.screenshotManager && document.querySelector('#lecture').videoWidth")
@@ -84,6 +85,6 @@ def check_editor(page):
 
 if __name__ == "__main__":
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path="/usr/bin/chromium")
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_BINARY", "/usr/bin/chromium"))
         check_editor(browser.new_page())
         browser.close()

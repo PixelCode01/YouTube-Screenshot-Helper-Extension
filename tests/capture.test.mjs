@@ -29,7 +29,7 @@ function fixture() {
   const content = Object.create(vm.runInContext('ScreenshotExtension.prototype', context));
   content.isInitialized = true;
   const capture = () => new Promise(resolve => content.handleMessage({ action: 'captureScreenshot' }, {}, resolve));
-  return { manager, video, settings, capture, window };
+  return { manager, video, settings, capture, window, document: context.document };
 }
 
 test('failed capture restores the player and reports the error to the popup', async () => {
@@ -189,10 +189,41 @@ test('a reused YouTube player stops saving slides when the video changes', async
   assert.deepEqual(saved, [last]);
 });
 
-test('adding a YouTube timestamp does not interrupt slide capture', async () => {
-  const { manager, video, window } = fixture();
-  manager.slideCapture = { video, count: 0, videoId: 'first' };
-  window.location.href = 'https://www.youtube.com/watch?v=first&t=120s';
-  await manager.slideCaptureTick();
+test('slide capture keeps the last bullet and skips moving frames across timestamp changes', async () => {
+  const { manager, video, window, document } = fixture();
+  Object.assign(video, { videoWidth: 10, videoHeight: 10 });
+  manager.slideCapture = {
+    video, count: 0, videoId: 'first', sample: { width: 10, height: 10 },
+    context: {
+      drawImage() {},
+      getImageData: () => ({ data: new Uint8Array(400).fill(255, 0, video.whitePixels * 4) }),
+    },
+  };
+  document.createElement = () => {
+    const canvas = { getContext: () => ({ drawImage(source) { canvas.pixels = source.whitePixels; } }) };
+    return canvas;
+  };
+  manager.extractVideoMetadata = () => ({});
+  manager.toImage = canvas => canvas.pixels;
+  const saved = [];
+  manager.processScreenshot = async (pixels, metadata) => saved.push([pixels, metadata.currentTime]);
+
+  async function sample(time, whitePixels) {
+    Object.assign(video, { currentTime: time, whitePixels });
+    await manager.slideCaptureTick();
+  }
+
+  window.location.href = 'https://www.youtube.com/watch?v=first';
+  await sample(1, 10);
+  await sample(2, 10);
+  window.location.href += '&t=3s';
+  await sample(3, 12);
   assert.equal(manager.slideCaptureRunning, true);
+  assert.deepEqual(saved, []);
+  await sample(4, 50);
+  assert.deepEqual(saved, [[12, '00-03']]);
+  await sample(5, 80);
+  await sample(6, 100);
+  await manager.stopSlideCapture();
+  assert.deepEqual(saved, [[12, '00-03']]);
 });

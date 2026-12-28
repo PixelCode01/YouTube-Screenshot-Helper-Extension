@@ -6,6 +6,7 @@
     "check": "node scripts/check.mjs",
     "set-version": "node scripts/set-version.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:browser": "sh scripts/test-browsers.sh",
     "lint:firefox": "npx --yes web-ext@8 lint --source-dir firefox",
     "package": "npm run package:chrome && npm run package:edge && npm run package:firefox",
     "package:chrome": "npx --yes web-ext@8 build --source-dir chrome --artifacts-dir dist --filename youtube-screenshot-helper-chrome-{version}.zip --overwrite-dest",

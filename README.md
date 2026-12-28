@@ -94,16 +94,22 @@ npm run lint:firefox   # Mozilla's web-ext linter
 npm run package        # store zips in dist/
 ```
 
-CI runs all of these on every push and keeps the zips as a build artifact.
+CI runs these checks and the browser tests on pull requests and pushes to master. It keeps the zips as a build artifact.
 
 ### Browser tests
 
-Run `npm run package` first. The native tests install the packaged extensions in temporary profiles and play generated video. They use local pages without streaming accounts.
+On Linux, install Chrome for Testing, Firefox, Xvfb, xauth and xdotool. With a Python virtual environment active, run the following from the repository root.
 
-- Chrome requires Google Chrome for Testing, Python Playwright, Xvfb and xdotool. Run `CHROME_BINARY=/path/to/chrome xvfb-run -a python -B tests/chrome_native.py` on Linux. Use a private display because the test sends keyboard shortcuts and checks the clipboard. Allow about a minute for the idle checks.
-- Firefox requires Firefox and Selenium with `install_web_extension` support. Run `python -B tests/firefox_native.py`. Set `FIREFOX_BINARY` if Firefox isn't on your path.
+```bash
+python -m pip install -r tests/requirements.txt
+npm run package
+export CHROME_BINARY=/path/to/chrome
+xvfb-run -a -s "-screen 0 1366x900x24" npm run test:browser
+```
 
-For the UI checks, install Python Playwright and Chromium at `/usr/bin/chromium`. Run `python tests/options.py`, `python tests/players.py` and `python tests/shortcuts.py` from the repo root. For `python tests/editor.py`, first build the demo with `sh demo/build.sh _site`.
+Set `FIREFOX_BINARY` if Firefox is outside your path. Use a private display because Chrome sends keyboard shortcuts and reads the clipboard. Allow about a minute for the idle checks.
+
+The suite checks options, player selection, shortcuts and the editor, then installs the packaged Chrome and Firefox extensions in temporary profiles. It uses local pages and generated video. To rerun just Chrome, use `xvfb-run -a python -B tests/chrome_native.py` after packaging.
 
 ### Releasing
 

@@ -17,6 +17,20 @@ jobs:
       - run: npm test
       - run: npm run lint:firefox
       - run: npm run package
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+      - name: Install browser test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdotool
+          python -m pip install -r tests/requirements.txt
+      - name: Test the UI and packaged extensions
+        env:
+          CHROME_BINARY: ${{ steps.chrome.outputs.chrome-path }}
+        run: xvfb-run -a -s "-screen 0 1366x900x24" npm run test:browser
       - uses: actions/upload-artifact@v4
         with:
           name: extension-zips

@@ -1,5 +1,6 @@
 """Run from the repository root with Python Playwright and Chromium."""
 
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -54,7 +55,7 @@ def check_options(page, build):
 
 if __name__ == "__main__":
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path="/usr/bin/chromium")
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_BINARY", "/usr/bin/chromium"))
         for build in ("chrome", "edge", "firefox"):
             page = browser.new_page()
             page.set_default_timeout(3000)
