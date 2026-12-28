@@ -1,24 +1,9 @@
-// Local date for previews and file names; toISOString() is UTC.
-function localDateString(d) {
-  d = d || new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-}
-
-// Folder names come from the user's Drive/OneDrive and site names are typed
-// in by the user, so escape them before building HTML strings.
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[ch]);
-}
-
 class OptionsManager {
   constructor() {
     this.settings = {};
   this.isConnecting = false;
     this.defaults = {
-      enabledSites: ['youtube.com', 'vimeo.com', 'twitch.tv'],
+      enabledSites: ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'],
       fullscreenShortcut: 'shift+enter',
       includeYoutube: true,
       includeVideoTitle: true,
@@ -50,7 +35,7 @@ class OptionsManager {
       customDownloadPath: '',
       silentDownloads: false,
       copyToClipboard: false,
-      overrideSiteShortcuts: false,
+      showNotifications: true,
       disablePreviewByDefault: false
     };
     this.darkThemeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -70,8 +55,12 @@ class OptionsManager {
 
   async loadSettings() {
     try {
-      const result = await chrome.storage.sync.get(null);
+      const result = await extensionApi.storage.sync.get(null);
       this.settings = { ...this.defaults, ...result };
+      // Older installs stored milliseconds instead of seconds.
+      if (this.settings.fullscreenPopupDuration >= 100) {
+        this.settings.fullscreenPopupDuration /= 1000;
+      }
       if (!this.settings.cloudFolderSelections || typeof this.settings.cloudFolderSelections !== 'object') {
         this.settings.cloudFolderSelections = {};
       }
@@ -116,14 +105,15 @@ class OptionsManager {
     this.setupToggle('useCustomPath', () => {
       this.updateCustomPathVisibility();
     });
-    this.setupToggle('silentDownloads');
+    if (document.getElementById('silentDownloads')) this.setupToggle('silentDownloads');
     this.setupToggle('copyToClipboard');
-    this.setupToggle('overrideSiteShortcuts');
+    this.setupToggle('showNotifications');
     this.setupToggle('disablePreviewByDefault');
 
     this.setupControl('imageFormat', 'change', (e) => {
       this.updateSetting('imageFormat', e.target.value);
       this.updateQualityVisibility();
+      this.updateTitlePreview();
     });
 
     // The slider used to have no handler, so it was never saved.
@@ -137,7 +127,7 @@ class OptionsManager {
 
     this.setupControl('cloudService', 'change', (e) => {
       this.updateSetting('cloudService', e.target.value);
-      this.updateCloudStatus();
+      this.updateCloudServiceVisibility();
     });
 
     this.setupButton('connectCloudBtn', () => {
@@ -181,8 +171,19 @@ class OptionsManager {
       this.updateSetting('fullscreenShortcut', e.target.value);
     });
 
-    this.setupControl('fullscreenPopupDuration', 'input', (e) => {
-      this.updateSetting('fullscreenPopupDuration', parseInt(e.target.value));
+    for (const key of ['fullscreenPopupDuration', 'captureDelay']) {
+      this.setupControl(key, 'change', ({ target }) => {
+        if (target.value && target.validity.valid) {
+          this.updateSetting(key, target.valueAsNumber);
+        } else {
+          target.value = this.settings[key];
+        }
+      });
+    }
+
+    this.setupControl('filenameTemplate', 'input', ({ target }) => {
+      this.updateSetting('filenameTemplate', target.value);
+      this.updateTitlePreview();
     });
 
     this.setupControl('customDownloadPath', 'input', (e) => {
@@ -212,12 +213,6 @@ class OptionsManager {
         this.updateSetting('customDownloadPath', inputValue);
       }
     });
-
-    this.setupControl('cloudService', 'change', (e) => {
-      this.updateSetting('cloudService', e.target.value);
-      this.updateCloudServiceVisibility();
-    });
-
 
     this.setupControl('organizeFolders', 'change', (e) => {
       this.updateSetting('organizeFolders', e.target.value);
@@ -330,12 +325,12 @@ class OptionsManager {
     this.settings[key] = value;
     
     try {
-      await chrome.storage.sync.set({ [key]: value });
+      await extensionApi.storage.sync.set({ [key]: value });
       
 
       if (key === 'useCustomPath' || key === 'customDownloadPath') {
         setTimeout(async () => {
-          const verification = await chrome.storage.sync.get([key]);
+          const verification = await extensionApi.storage.sync.get([key]);
           if (verification[key] !== value) {
             console.error(`Save path verification failed: expected ${JSON.stringify(value)}, received ${JSON.stringify(verification[key])}`);
           } else {
@@ -584,57 +579,34 @@ class OptionsManager {
       document.body.appendChild(toast);
     }
     
+    clearTimeout(this.toastTimeout);
     toast.textContent = message;
     toast.className = `toast ${type} show`;
     
-    setTimeout(() => {
+    this.toastTimeout = setTimeout(() => {
       toast.classList.remove('show');
     }, 3000);
   }
 
-  updateTitlePreview() {
-    const previewElement = document.getElementById('titlePreview');
-    if (!previewElement) return;
-
-    const components = [];
-    const separator = this.settings.titleSeparator || ' - ';
-    
-    if (this.settings.includeYoutube) {
-      components.push('YouTube');
-    }
-    
-    if (this.settings.includeChannelName) {
-      components.push('Channel Name');
-    }
-    
-    if (this.settings.includePlaylistName) {
-      components.push('Playlist Name');
-    }
-    
-    if (this.settings.includeVideoTitle) {
-      components.push('Amazing Video Title');
-    }
-    
-    if (this.settings.includeChapter) {
-      components.push('Chapter 1');
-    }
-    
-    if (this.settings.includeTimestamp) {
-      components.push('12m34s');
-    }
-    
-    if (this.settings.includeDate) {
-      components.push('2024-06-20');
-    }
-    
-    if (this.settings.includeTime) {
-      components.push('14-30');
-    }
-    
-    const filename = components.join(separator) || 'youtube-screenshot';
-    previewElement.textContent = filename + '.png';
+  previewMetadata() {
+    return {
+      site: 'www.youtube.com',
+      title: 'Amazing Video Title',
+      chapter: 'Chapter 1',
+      currentTime: '12-34',
+      channelName: 'Channel Name',
+      playlistName: 'Playlist Name'
+    };
   }
 
+  updateTitlePreview() {
+    const preview = document.getElementById('titlePreview');
+    if (!preview) return;
+    const name = screenshotFilename(this.settings, this.previewMetadata());
+    const extension = { jpeg: 'jpg', webp: 'webp' }[this.settings.imageFormat] || 'png';
+    preview.textContent = name.replace(/\.png$/, '.' + extension);
+    this.updateFolderPreview();
+  }
 
   setupPatternBuilderEvents() {
 
@@ -690,83 +662,11 @@ class OptionsManager {
   }
 
   updateFolderPreview() {
-    const previewPath = document.getElementById('folderPreviewPath');
-    if (!previewPath) return;
-
-    const organizeFolders = this.settings.organizeFolders || 'none';
-    
-
-    const mockData = {
-      channel: 'TechChannel',
-      playlist: 'Tutorial Series',
-      title: 'Amazing Video Tutorial',
-  date: localDateString(),
-  time: new Date().toTimeString().slice(0, 5).replace(':', '-'),
-      site: 'YouTube'
-    };
-
-    let folderPath = '';
-    
-    switch (organizeFolders) {
-      case 'none':
-        folderPath = '';
-        break;
-      case 'channel':
-        folderPath = mockData.channel;
-        break;
-      case 'playlist':
-        folderPath = mockData.playlist;
-        break;
-      case 'video':
-        folderPath = mockData.title;
-        break;
-      case 'date':
-        folderPath = mockData.date;
-        break;
-      case 'channel-date':
-        folderPath = `${mockData.channel}/${mockData.date}`;
-        break;
-      case 'channel-video':
-        folderPath = `${mockData.channel}/${mockData.title}`;
-        break;
-      case 'date-channel':
-        folderPath = `${mockData.date}/${mockData.channel}`;
-        break;
-      case 'channel-playlist':
-        folderPath = `${mockData.channel}/${mockData.playlist}`;
-        break;
-      case 'custom':
-        const customPattern = this.settings.customFolderPattern || '{channel}/{date}';
-        folderPath = this.applyTemplate(customPattern, mockData);
-        break;
-      default:
-        folderPath = '';
-    }
-
-
-    if (folderPath) {
-
-      folderPath = folderPath
-        .replace(/[<>:"|?*\\]/g, '_')
-        .replace(/\s+/g, ' ')
-        .trim();
-      previewPath.textContent = `Downloads/${folderPath}/screenshot.png`;
-    } else {
-      previewPath.textContent = 'Downloads/screenshot.png';
-    }
-  }
-
-
-  applyTemplate(template, data) {
-    if (!template) return '';
-    
-    return template
-      .replace(/\{channel\}/g, data.channel || 'Unknown Channel')
-      .replace(/\{playlist\}/g, data.playlist || 'Playlist')
-      .replace(/\{title\}/g, data.title || 'Video Title')
-      .replace(/\{date\}/g, data.date || localDateString())
-      .replace(/\{time\}/g, data.time || new Date().toTimeString().slice(0, 5).replace(':', '-'))
-      .replace(/\{site\}/g, data.site || 'Website');
+    const preview = document.getElementById('folderPreviewPath');
+    if (!preview) return;
+    const folder = screenshotFolder(this.settings, this.previewMetadata());
+    const name = document.getElementById('titlePreview')?.textContent || 'screenshot.png';
+    preview.textContent = ['Downloads', folder, name].filter(Boolean).join('/');
   }
 
   normalizeCloudServiceKey(service) {
@@ -869,7 +769,7 @@ class OptionsManager {
     }
 
     this.settings.cloudFolderSelections = selections;
-    await chrome.storage.sync.set({ cloudFolderSelections: selections });
+    await extensionApi.storage.sync.set({ cloudFolderSelections: selections });
     return selection || null;
   }
 
@@ -1301,7 +1201,7 @@ class OptionsManager {
       overlay.innerHTML = `
         <div class="cloud-folder-picker">
           <div class="picker-header">
-            <h3>Select folder for ${providerName}</h3>
+            <h3></h3>
             <button type="button" class="picker-close" aria-label="Close">&times;</button>
           </div>
           <div class="picker-body">
@@ -1321,6 +1221,7 @@ class OptionsManager {
         </div>
       `;
 
+      overlay.querySelector('h3').textContent = 'Select folder for ' + providerName;
       document.body.appendChild(overlay);
 
       const pathEl = overlay.querySelector('#pickerPath');
@@ -1364,7 +1265,8 @@ class OptionsManager {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'picker-item';
-            item.innerHTML = '<span class="picker-item-icon" aria-hidden="true">></span><span class="picker-item-name">' + escapeHtml(folder.name) + '</span>';
+            item.innerHTML = '<span class="picker-item-icon" aria-hidden="true">></span><span class="picker-item-name"></span>';
+            item.querySelector('.picker-item-name').textContent = folder.name;
             item.addEventListener('click', () => {
               stack.push({ id: folder.id, name: folder.name || 'Unnamed Folder' });
               render();
@@ -1373,7 +1275,8 @@ class OptionsManager {
           });
         } catch (error) {
           console.error('Failed to list folders:', error);
-          listEl.innerHTML = '<div class="picker-empty error">' + escapeHtml(error.message) + '</div>';
+          listEl.innerHTML = '<div class="picker-empty error"></div>';
+          listEl.firstElementChild.textContent = error.message;
         }
       };
 
@@ -1527,8 +1430,8 @@ class OptionsManager {
     const sitesList = document.getElementById('sitesList');
     if (!sitesList) return;
 
-    const enabledSites = this.settings.enabledSites || ['youtube.com', 'vimeo.com', 'twitch.tv'];
-    const defaultSites = ['youtube.com', 'vimeo.com', 'twitch.tv'];
+    const enabledSites = this.settings.enabledSites || ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'];
+    const defaultSites = ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'];
 
     sitesList.innerHTML = '';
 
@@ -1541,13 +1444,17 @@ class OptionsManager {
         siteItem.classList.add('default');
       }
 
-      siteItem.innerHTML = `
-        <span class="site-name">${escapeHtml(site)}</span>
-        <div class="site-controls">
-          <span class="site-status">${isDefault ? 'Built-in support' : 'Custom site'}</span>
-          ${!isDefault ? `<button class="btn btn-danger btn-sm remove-site-btn" data-site="${escapeHtml(site)}" title="Remove site">Remove</button>` : ''}
-        </div>
-      `;
+      siteItem.innerHTML = '<span class="site-name"></span><div class="site-controls"><span class="site-status"></span></div>';
+      siteItem.querySelector('.site-name').textContent = site;
+      siteItem.querySelector('.site-status').textContent = isDefault ? 'Built-in support' : 'Custom site';
+      if (!isDefault) {
+        const remove = document.createElement('button');
+        remove.className = 'btn btn-danger btn-sm remove-site-btn';
+        remove.dataset.site = site;
+        remove.title = 'Remove site';
+        remove.textContent = 'Remove';
+        siteItem.querySelector('.site-controls').appendChild(remove);
+      }
 
       sitesList.appendChild(siteItem);
     });
@@ -1591,7 +1498,7 @@ class OptionsManager {
 
   removeSite(site) {
     const currentSites = this.settings.enabledSites || [];
-    const defaultSites = ['youtube.com', 'vimeo.com', 'twitch.tv'];
+    const defaultSites = ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'];
     
 
     if (defaultSites.includes(site)) {
@@ -1669,7 +1576,7 @@ class OptionsManager {
           });
           
 
-          chrome.storage.sync.set(this.settings).then(() => {
+          extensionApi.storage.sync.set(this.settings).then(() => {
 
             this.updateUI();
             this.updateTitlePreview();
@@ -1726,8 +1633,8 @@ class OptionsManager {
         this.settings = { ...this.defaults };
         
 
-        chrome.storage.sync.clear().then(() => {
-          return chrome.storage.sync.set(this.settings);
+        extensionApi.storage.sync.clear().then(() => {
+          return extensionApi.storage.sync.set(this.settings);
         }).then(() => {
 
           this.updateUI();

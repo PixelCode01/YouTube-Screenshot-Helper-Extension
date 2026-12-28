@@ -28,6 +28,7 @@ const shared = {
     "utils/cloudConfig.js",
     "utils/cloudStorage.js",
     "utils/keyHandler.js",
+    "utils/player.js",
     "utils/screenshot.js",
     "utils/storage.js",
     "icons/icon16.png",

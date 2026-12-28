@@ -1,18 +1,3 @@
-// Local date/time for file and folder names. toISOString() is UTC, so near
-// midnight it gave a different day than the {time} and {hour} fields.
-function localDateString(d) {
-  d = d || new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-}
-function localDateTimeString(d) {
-  d = d || new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return localDateString(d) + '_' + pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds());
-}
-
-
-
 class ScreenshotManager {
   constructor() {
     this.settings = null;
@@ -48,7 +33,11 @@ class ScreenshotManager {
 
   async captureScreenshot(metadata = {}, forcePreview = false, skipAnnotation = false) {
     try {
-      const siteConfig = await this.checkSiteConfiguration();
+      await this.updateSettings();
+      if (!window.storageManager.siteEnabled(this.settings)) throw new Error('This site is disabled');
+      if (this.settings.fullscreenOnly && !this.isInFullscreen()) {
+        throw new Error('Enter fullscreen to take a screenshot');
+      }
       let video = this.findVideoElement();
       
       if (!video) {
@@ -73,192 +62,58 @@ class ScreenshotManager {
       }
       
       if (!video) {
-        let errorMessage;
-        if (!siteConfig.isEnabledSite) {
-          errorMessage = `This site (${siteConfig.hostname}) is not in your enabled sites list. Add it to custom sites in extension settings to use the screenshot feature.`;
-        } else {
-          errorMessage = `No video element found on this page. The video player may not have finished loading yet. Please wait and try again.`;
-        }
-        
-        console.error('ScreenshotManager:', errorMessage);
-        this.showNotification(errorMessage, 'error');
-        throw new Error('No video element found');
+        throw new Error('No video found. Wait for the player to load and try again.');
       }
 
-      let wasPlaying = false;
-      if (video && !video.paused) {
-        wasPlaying = true;
-        video.pause();
+      const wasPlaying = !video.paused;
+      let hidden = [];
+      let dataUrl;
+      let captureTime;
+      try {
+        if (wasPlaying) video.pause();
+        if (this.settings.autoHideControls) hidden = this.hideVideoControls();
+        await this.sleep(this.settings.captureDelay ?? 100);
+        captureTime = this.formatVideoTime(video.currentTime);
+        dataUrl = await this.captureVideoFrame(video);
+      } finally {
+        if (hidden.length) this.restoreVideoControls(hidden);
+        if (wasPlaying) video.play().catch(error => console.warn('Could not resume playback', error));
       }
 
-      let hiddenElements = [];
-      if (this.settings.autoHideControls) {
-        hiddenElements = this.hideVideoControls();
-      }
-
-      const delay = this.settings.captureDelay || 100;
-      await this.sleep(delay);
-
-      const dataUrl = await this.captureVideoFrame(video);
-      
-      if (hiddenElements.length > 0) {
-        this.restoreVideoControls(hiddenElements);
-      }
-
-      if (wasPlaying && video) {
-        setTimeout(() => {
-          video.play();
-        }, 200);
-      }
-
-      if (dataUrl) {
-        await this.processScreenshot(dataUrl, metadata, forcePreview, skipAnnotation);
-      } else {
-        throw new Error('Failed to capture screenshot');
-      }
+      if (!dataUrl || dataUrl === 'data:,') throw new Error('No image captured');
+      await this.processScreenshot(dataUrl, { currentTime: captureTime, ...metadata }, forcePreview, skipAnnotation);
+      return { success: true };
     } catch (error) {
-      console.error('ScreenshotManager: Error capturing screenshot:', error);
+      console.error('Screenshot capture failed:', error);
       this.showNotification('Failed to capture screenshot: ' + error.message, 'error');
+      return { success: false, error: error.message };
     }
   }
 
   findVideoElement() {
-    const selectors = [
-      '.video-stream',
-      '.html5-video-player video',
-      '#movie_player video',
-      'video.video-stream',
-      '.vp-video',
-      '.vp-video-wrapper video',
-      '.player video',
-      'video[data-a-target="video-player"]',
-      '.video-player video',
-      '.lesson-video video',
-      '.course-video video',
-      '.lecture-video video',
-      '.video-lesson video',
-      '#lesson-player video',
-      '.player-wrapper video',
-      '.video-frame video',
-      '.media-wrapper video',
-      '.content-video video',
-      '.stream-video video',
-      '.nptel-player video',
-      '.swayam-player video',
-      '.mooc-player video',
-      '.learning-player video',
-      '.edu-video video',
-      '.course-player video',
-      '#videoPlayer video',
-      '#courseVideo video',
-      '#lectureVideo video',
-      '.video-player-container video',
-      '.lecture-player video',
-      '.module-video video',
-      '.chapter-video video',
-      '.seek-video video',
-      '.seek-player video',
-      '.player-seek video',
-      '.video-seek video',
-      '.course-video-player video',
-      '.online-degree-video video',
-      '.degree-video video',
-      '.iitm-video video',
-      '.iitm-player video',
-      '.video-content-player video',
-      '.course-content-video video',
-      '.lesson-player-container video',
-      '.video-lesson-player video',
-      '.streaming-video video',
-      '.media-video video',
-      '.embed-video video',
-      '.iframe-video video',
-      '[class*="video"] video',
-      '[class*="player"] video',
-      '[id*="video"] video',
-      '[id*="player"] video',
-      '.academic-video video',
-      '.university-video video',
-      '.iit-video video',
-      '.lecture-content video',
-      '.study-video video',
-      '.education-video video',
-      '.online-course video',
-      '.e-learning video',
-      '.video-js video',
-      '.vjs-tech',
-      '.videojs video',
-      '.plyr video',
-      '.plyr__video',
-      '.jwplayer video',
-      '.flowplayer video',
-      'video[src]',
-      'video[poster]',
-      'video[width]',
-      'video[height]',
-      'video[controls]',
-      'video[autoplay]',
-      'video[preload]',
-      '.video-container video',
-      '.player-container video',
-      '.video-wrapper video',
-      '.media-player video',
-      '.media-container video',
-      '#player video',
-      '.player video',
-      '#video-player video',
-      '.video-element video',
-      '.video-content video',
-      '.lesson-content video',
-      '.course-content video',
-      '.learning-video video',
-      '.tutorial-video video',
-      '.training-video video',
-      'iframe video',
-      'video'
-    ];
+    const root = document.fullscreenElement || document.webkitFullscreenElement || document;
+    const allVideos = root.tagName === 'VIDEO' ? [root] : root.querySelectorAll('video');
 
-    const allVideos = document.querySelectorAll('video');
-
-    for (const selector of selectors) {
-      const videos = document.querySelectorAll(selector);
-      for (const video of videos) {
-        if (video && video.videoWidth && video.videoHeight && !video.paused) {
-          return video;
-        }
-      }
-    }
-
-    for (const selector of selectors) {
-      const videos = document.querySelectorAll(selector);
-      for (const video of videos) {
-        if (video && video.videoWidth && video.videoHeight) {
-          return video;
-        }
-      }
-    }
-
+    // Preview players often use the same classes as the main video.
+    const candidates = [];
     for (const video of allVideos) {
-      if (video && video.readyState >= 1 && video.clientWidth > 100 && video.clientHeight > 50) {
-        return video;
-      }
-    }
-
-    for (const video of allVideos) {
-      if (video && (video.videoWidth > 0 || video.clientWidth > 100)) {
-        const style = getComputedStyle(video);
-        if (style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0') {
-          return video;
-        }
-      }
-    }
-
-    for (const video of allVideos) {
+      const rect = video.getBoundingClientRect();
       const style = getComputedStyle(video);
-      if (style.display !== 'none' && style.visibility !== 'hidden') {
-        return video;
-      }
+      if (!rect.width || !rect.height || style.visibility === 'hidden' || style.opacity === '0') continue;
+      const width = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
+      const height = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+      candidates.push({
+        video,
+        ready: !!(video.videoWidth && video.videoHeight),
+        visible: width > 0 && height > 0,
+        playing: !video.paused && !video.ended,
+        area: Math.max(0, width) * Math.max(0, height)
+      });
     }
+    candidates.sort((a, b) =>
+      b.ready - a.ready || b.visible - a.visible || b.playing - a.playing || b.area - a.area
+    );
+    if (candidates.length) return candidates[0].video;
 
     const hostname = window.location.hostname.toLowerCase();
     const isEducationalPlatform = hostname.includes('iit') || hostname.includes('nptel') || 
@@ -289,7 +144,7 @@ class ScreenshotManager {
       }
     }
 
-    const iframes = document.querySelectorAll('iframe');
+    const iframes = root.tagName === 'IFRAME' ? [root] : root.querySelectorAll('iframe');
     for (const iframe of iframes) {
       try {
         const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -450,11 +305,17 @@ class ScreenshotManager {
 
   startSlideCapture(intervalMs = 1500) {
     if (this.slideCapture) return;
-    if (!this.findVideoElement()) throw new Error('No video found on this page');
+    const video = this.findVideoElement();
+    if (!video) throw new Error('No video found on this page');
+    if (!window.storageManager.siteEnabled(this.settings)) throw new Error('This site is disabled');
+    if (this.settings.fullscreenOnly && !this.isInFullscreen()) {
+      throw new Error('Enter fullscreen to capture slides');
+    }
     const sample = document.createElement('canvas');
     sample.width = 160;
     sample.height = 90;
     this.slideCapture = {
+      video,
       sample,
       context: sample.getContext('2d', { willReadFrequently: true }),
       last: null,        // { signature, frame, steady } from the previous look
@@ -472,7 +333,12 @@ class ScreenshotManager {
     clearInterval(state.timer);
     this.slideCapture = null;
     // The slide on screen now has no next slide to trigger it.
-    if (!reason && state.last && state.last.steady) await this.saveSlide(state, state.last);
+    try {
+      if (state.pending) await state.pending;
+      else if (!reason && state.last?.steady) await this.saveSlide(state, state.last);
+    } catch (error) {
+      reason = error.message;
+    }
     const saved = `${state.count} slide${state.count === 1 ? '' : 's'} saved`;
     this.showNotification(reason ? `Slide capture stopped: ${reason} (${saved})` : `Slide capture off, ${saved}`,
       reason ? 'error' : 'success');
@@ -500,8 +366,10 @@ class ScreenshotManager {
     const NEW_SLIDE = 3;  // percent of pixels; a new slide is ~6%, a bullet point ~1.5%
     const state = this.slideCapture;
     if (!state || state.busy) return;
-    const video = this.findVideoElement();
-    if (!video || video.paused || video.ended || !video.videoWidth) return;
+    const video = state.video;
+    if (video.ended || !video.isConnected) return this.stopSlideCapture();
+    if (this.settings.fullscreenOnly && !this.isInFullscreen()) return;
+    if (video.paused || !video.videoWidth) return;
     state.busy = true;
     try {
       let signature;
@@ -513,16 +381,23 @@ class ScreenshotManager {
       }
       const last = state.last;
       const jump = last ? this.slideDifference(signature, last.signature) : 0;
-      if (last && jump > NEW_SLIDE && last.steady) await this.saveSlide(state, last);
+      if (last && jump > NEW_SLIDE && last.steady) {
+        state.pending = this.saveSlide(state, last);
+        await state.pending;
+        if (this.slideCapture !== state) return;
+      }
 
       const frame = last?.frame || document.createElement('canvas');
       frame.width = video.videoWidth;
       frame.height = video.videoHeight;
       frame.getContext('2d').drawImage(video, 0, 0, frame.width, frame.height);
-      state.last = { signature, frame, time: video.currentTime, steady: !!last && jump <= NEW_SLIDE };
+      const metadata = this.extractVideoMetadata();
+      metadata.currentTime = this.formatVideoTime(video.currentTime);
+      state.last = { signature, frame, metadata, steady: !!last && jump <= NEW_SLIDE };
     } catch (error) {
       console.error('Slide capture failed:', error);
     } finally {
+      state.pending = null;
       state.busy = false;
     }
   }
@@ -530,11 +405,10 @@ class ScreenshotManager {
   async saveSlide(state, slide) {
     const NEW_SLIDE = 3;
     if (state.savedSignature && this.slideDifference(slide.signature, state.savedSignature) <= NEW_SLIDE) return;
+    await this.updateSettings();
+    await this.processScreenshot(this.toImage(slide.frame), slide.metadata, false, true);
     state.savedSignature = slide.signature;
     state.count += 1;
-    await this.updateSettings();
-    // Name the file after when the slide was on screen, not when the next one appeared.
-    await this.processScreenshot(this.toImage(slide.frame), { currentTime: this.formatVideoTime(slide.time) }, false, true);
   }
 
   async processScreenshot(dataUrl, metadata = {}, forcePreview = false, skipAnnotation = false) {
@@ -547,11 +421,12 @@ class ScreenshotManager {
     
     const filename = this.withExtension(
       this.generateCustomFilename(combinedMetadata, this.settings.filenameTemplate), dataUrl);
+    const folderPath = this.generateFolderPath(combinedMetadata);
     const shouldShowPreview = !skipAnnotation && this.shouldShowPreview(forcePreview);
     if (shouldShowPreview) {
-      this.showAnnotationInterface(dataUrl, filename);
+      this.showAnnotationInterface(dataUrl, filename, folderPath);
     } else {
-      await this.saveScreenshot(dataUrl, filename);
+      await this.saveScreenshot(dataUrl, filename, folderPath);
     }
   }
 
@@ -573,22 +448,30 @@ class ScreenshotManager {
   // Used straight after capturing, or from the editor's Save button. The
   // editor used to skip the cloud upload, and "saved" was shown as soon as
   // the editor opened.
-  async saveScreenshot(dataUrl, filename) {
-    await this.downloadScreenshot(dataUrl, filename);
-    if (this.settings.uploadToCloud && this.settings.cloudService !== 'none') {
-      await this.uploadToCloud(dataUrl, filename);
-    }
-    let copied = false;
+  async saveScreenshot(dataUrl, filename, folderPath) {
+    await this.downloadScreenshot(dataUrl, filename, folderPath);
+    const warnings = [];
+    let message = 'Screenshot saved as: ' + filename;
     if (this.settings.copyToClipboard) {
       try {
         await this.copyImage(dataUrl);
-        copied = true;
+        message += ' and copied';
       } catch (error) {
-        this.showNotification(`Saved, but couldn't copy it: ${error.message}`, 'error');
-        return;
+        warnings.push('Copy failed: ' + error.message);
       }
     }
-    this.showNotification(`Screenshot saved as: ${filename}${copied ? ' and copied' : ''}`, 'success');
+
+    let shareUrl;
+    if (this.settings.uploadToCloud && this.settings.cloudService !== 'none') {
+      try {
+        const result = await this.uploadToCloud(dataUrl, filename, folderPath);
+        shareUrl = result?.shareUrl;
+        message += ' · Uploaded to ' + this.getCloudProviderName(this.settings.cloudService);
+      } catch (error) {
+        warnings.push('Upload failed: ' + error.message);
+      }
+    }
+    this.showNotification([message, ...warnings].join(' — '), warnings.length ? 'warning' : 'success', shareUrl);
   }
 
   // Clipboards only take PNG, so other formats are redrawn first.
@@ -620,17 +503,11 @@ class ScreenshotManager {
     return shouldShow;
   }
 
-  async downloadScreenshot(dataUrl, filename) {
+  async downloadScreenshot(dataUrl, filename, folderPath) {
     try {
       if (!this.settings) {
         console.error('Settings not loaded');
         this.settings = await window.storageManager.getSettings();
-      }
-
-      let folderPath = '';
-      if (this.settings.organizeFolders && this.settings.organizeFolders !== 'none') {
-        const metadata = this.extractVideoMetadata();
-        folderPath = this.generateFolderPath(metadata);
       }
 
       const downloadMessage = {
@@ -641,7 +518,7 @@ class ScreenshotManager {
         silentDownloads: !!this.settings.silentDownloads
       };
 
-      const response = await chrome.runtime.sendMessage(downloadMessage);
+      const response = await extensionApi.runtime.sendMessage(downloadMessage);
       if (!response || !response.success) {
         throw new Error(response?.error || 'Unknown download error');
       }
@@ -661,35 +538,14 @@ class ScreenshotManager {
     }
   }
 
-  async uploadToCloud(dataUrl, filename) {
-    try {
-      const service = this.settings.cloudService;
-      if (!window.cloudStorageManager) {
-        throw new Error('Cloud storage manager not available. Please check extension setup.');
-      }
-
-      let folderPath = '';
-      if (this.settings.organizeFolders && this.settings.organizeFolders !== 'none') {
-        const metadata = this.extractVideoMetadata();
-        folderPath = this.generateFolderPath(metadata) || '';
-      }
-
-      const normalizedService = this.normalizeCloudServiceKey(service);
-      const result = await window.cloudStorageManager.uploadScreenshot({
-        service: normalizedService,
-        dataUrl,
-        filename,
-        folderPath
-      });
-
-      const providerName = this.getCloudProviderName(normalizedService);
-      this.showNotification(`Screenshot uploaded to ${providerName}!`, 'success');
-      return result;
-    } catch (error) {
-      console.error('Cloud upload failed:', error);
-      this.showNotification(`Cloud upload failed: ${error.message}`, 'error');
-      throw error;
-    }
+  async uploadToCloud(dataUrl, filename, folderPath) {
+    if (!window.cloudStorageManager) throw new Error('Cloud storage manager not available');
+    return window.cloudStorageManager.uploadScreenshot({
+      service: this.normalizeCloudServiceKey(this.settings.cloudService),
+      dataUrl,
+      filename,
+      folderPath
+    });
   }
 
   normalizeCloudServiceKey(service) {
@@ -712,6 +568,8 @@ class ScreenshotManager {
         return 'Google Drive';
       case 'one-drive':
         return 'OneDrive';
+      case 'simple-cloud':
+        return 'Simple Cloud';
       default:
         return 'Cloud Storage';
     }
@@ -720,61 +578,7 @@ class ScreenshotManager {
 
 
   generateFolderPath(metadata) {
-    if (!this.settings.organizeFolders || this.settings.organizeFolders === 'none') {
-      return '';
-    }
-
-    let folderName = '';
-    
-    switch (this.settings.organizeFolders) {
-      case 'channel':
-        folderName = metadata.channelName || 'Unknown Channel';
-        break;
-      case 'playlist':
-        folderName = metadata.playlistName || metadata.channelName || 'No Playlist';
-        break;
-      case 'video':
-        folderName = metadata.title || 'Unknown Video';
-        break;
-      case 'date':
-        folderName = localDateString();
-        break;
-      case 'channel-date':
-        const channelName = metadata.channelName || 'Unknown Channel';
-        const date = localDateString();
-        folderName = `${channelName}/${date}`;
-        break;
-      case 'channel-video':
-        const channelName2 = metadata.channelName || 'Unknown Channel';
-        const videoTitle = metadata.title || 'Unknown Video';
-        folderName = `${channelName2}/${videoTitle}`;
-        break;
-      case 'date-channel':
-        const date2 = localDateString();
-        const channelName3 = metadata.channelName || 'Unknown Channel';
-        folderName = `${date2}/${channelName3}`;
-        break;
-      case 'channel-playlist':
-        const channelName4 = metadata.channelName || 'Unknown Channel';
-        const playlistName = metadata.playlistName || 'No Playlist';
-        folderName = `${channelName4}/${playlistName}`;
-        break;
-      case 'custom':
-        if (this.settings.customFolderPattern) {
-          folderName = this.applyTemplate(this.settings.customFolderPattern, metadata);
-          folderName = folderName.replace('.png', '');
-        }
-        break;
-      default:
-        return '';
-    }
-
-    const cleanedParts = folderName.split('/')
-      .map(part => safePathPart(part, '', 50))
-      .filter(part => part.length > 0);
-
-    folderName = cleanedParts.join('/');
-    return folderName;
+    return screenshotFolder(this.settings, metadata);
   }
 
   fallbackDownload(dataUrl, filename) {
@@ -786,7 +590,7 @@ class ScreenshotManager {
     document.body.removeChild(link);
   }
 
-  showAnnotationInterface(dataUrl, filename) {
+  showAnnotationInterface(dataUrl, filename, folderPath) {
 
     const overlay = document.createElement('div');
     overlay.className = 'screenshot-annotation-overlay';
@@ -833,9 +637,6 @@ class ScreenshotManager {
       </div>
     `;
 
-    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(overlay);
-
-
     const canvas = overlay.querySelector('.annotation-canvas');
     const img = new Image();
     img.onload = () => {
@@ -845,71 +646,42 @@ class ScreenshotManager {
       ctx.drawImage(img, 0, 0);
       
 
-      const hint = overlay.querySelector('.canvas-hint');
-      if (hint) hint.style.display = 'none';
+      overlay.querySelector('.canvas-hint').remove();
+      this.setupAnnotationTools(overlay, canvas, filename, folderPath);
+      (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(overlay);
     };
     img.src = dataUrl;
-
-
-    this.setupAnnotationTools(overlay, canvas, filename);
   }
 
-  setupAnnotationTools(overlay, canvas, filename) {
+  setupAnnotationTools(overlay, canvas, filename, folderPath) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     let currentTool = 'arrow';
     let isDrawing = false;
     let startX, startY;
-    let originalImageData = null;
-    let undoStack = [];
-    let redoStack = [];
+    const snapshot = () => ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const original = snapshot();
+    const undoStack = [];
+    let originalImageData;
 
-
-    const storeOriginalImage = () => {
-      originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const restore = image => {
+      canvas.width = image.width;
+      canvas.height = image.height;
+      ctx.putImageData(image, 0, 0);
     };
-
 
     const pushToUndoStack = () => {
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      undoStack.push(imageData);
-      redoStack = [];
-      if (undoStack.length > 20) {
-        undoStack.shift();
-      }
+      undoStack.push(snapshot());
+      if (undoStack.length > 20) undoStack.shift();
     };
-
 
     const undo = () => {
-      if (undoStack.length > 0) {
-        const currentState = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        redoStack.push(currentState);
-        const previousState = undoStack.pop();
-        ctx.putImageData(previousState, 0, 0);
-        storeOriginalImage();
-      }
+      if (undoStack.length) restore(undoStack.pop());
     };
-
 
     const clearCanvas = () => {
       pushToUndoStack();
-
-      const img = new Image();
-      img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-        storeOriginalImage();
-      };
-      img.src = overlay.dataset.originalImage;
+      restore(original);
     };
-
-
-    const originalImg = new Image();
-    originalImg.onload = () => {
-      overlay.dataset.originalImage = originalImg.src;
-      pushToUndoStack();
-    };
-    originalImg.src = canvas.toDataURL();
-
 
     const firstToolBtn = overlay.querySelector('.tool-btn[data-tool="arrow"]');
     if (firstToolBtn) {
@@ -958,7 +730,9 @@ class ScreenshotManager {
     }
 
 
-    canvas.addEventListener('mousedown', (e) => {
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      canvas.setPointerCapture(e.pointerId);
       isDrawing = true;
       const rect = canvas.getBoundingClientRect();
       const scaleX = canvas.width / rect.width;
@@ -967,15 +741,11 @@ class ScreenshotManager {
       startY = (e.clientY - rect.top) * scaleY;
       
 
-      if (!originalImageData) {
-        storeOriginalImage();
-      }
-      
-
       pushToUndoStack();
+      originalImageData = undoStack[undoStack.length - 1];
     });
 
-    canvas.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('pointermove', (e) => {
       if (!isDrawing) return;
       
       const rect = canvas.getBoundingClientRect();
@@ -1043,7 +813,7 @@ class ScreenshotManager {
         const cropWidth = Math.abs(currentX - startX);
         const cropHeight = Math.abs(currentY - startY);
         
-        ctx.clearRect(cropX, cropY, cropWidth, cropHeight);
+        ctx.putImageData(originalImageData, 0, 0, cropX, cropY, cropWidth, cropHeight);
         
 
         ctx.strokeStyle = '#ff0000';
@@ -1074,67 +844,40 @@ class ScreenshotManager {
       }
     });
 
-    canvas.addEventListener('mouseup', (e) => {
-      if (isDrawing) {
-        isDrawing = false;
-        
-
-        if (currentTool === 'crop') {
-          const rect = canvas.getBoundingClientRect();
-          const scaleX = canvas.width / rect.width;
-          const scaleY = canvas.height / rect.height;
-          const endX = (e.clientX - rect.left) * scaleX;
-          const endY = (e.clientY - rect.top) * scaleY;
-          
-
-          const cropX = Math.min(startX, endX);
-          const cropY = Math.min(startY, endY);
-          const cropWidth = Math.abs(endX - startX);
-          const cropHeight = Math.abs(endY - startY);
-          
-          if (cropWidth > 10 && cropHeight > 10) {
-
-            const croppedCanvas = document.createElement('canvas');
-            const croppedCtx = croppedCanvas.getContext('2d');
-            croppedCanvas.width = cropWidth;
-            croppedCanvas.height = cropHeight;
-            
-
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = canvas.height;
-            tempCtx.putImageData(originalImageData, 0, 0);
-            
-            croppedCtx.drawImage(tempCanvas, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
-            
-
-            canvas.width = cropWidth;
-            canvas.height = cropHeight;
-            ctx.drawImage(croppedCanvas, 0, 0);
-            
-            storeOriginalImage();
-          }
-        }
-        
-
-        if (currentTool === 'text') {
-
-          this.createTextInput(overlay, canvas, ctx, startX, startY);
-        }
-        
-
-        storeOriginalImage();
-      }
+    canvas.addEventListener('pointercancel', () => {
+      if (isDrawing) undo();
+      isDrawing = false;
     });
 
+    canvas.addEventListener('pointerup', (e) => {
+      if (!isDrawing || !e.isPrimary) return;
+      isDrawing = false;
+
+      if (currentTool === 'crop') {
+        const rect = canvas.getBoundingClientRect();
+        const endX = Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * canvas.width / rect.width));
+        const endY = Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * canvas.height / rect.height));
+        const width = Math.floor(Math.abs(endX - startX));
+        const height = Math.floor(Math.abs(endY - startY));
+        if (width <= 10 || height <= 10) {
+          undo();
+          return;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        ctx.putImageData(originalImageData, -Math.min(startX, endX), -Math.min(startY, endY));
+      } else if (currentTool === 'text') {
+        this.createTextInput(overlay, canvas, ctx, startX, startY);
+      }
+    });
 
     overlay.querySelector('.download-btn').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const annotatedDataUrl = this.toImage(canvas);
-      document.body.removeChild(overlay);
-      this.saveScreenshot(annotatedDataUrl, this.withExtension(filename, annotatedDataUrl)).catch(() => {});
+      overlay.remove();
+      this.saveScreenshot(annotatedDataUrl, this.withExtension(filename, annotatedDataUrl), folderPath)
+        .catch(error => this.showNotification('Save failed: ' + error.message, 'error'));
     });
 
 
@@ -1155,7 +898,7 @@ class ScreenshotManager {
     overlay.querySelector('.close-btn').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      document.body.removeChild(overlay);
+      overlay.remove();
     });
   }
 
@@ -1184,7 +927,8 @@ class ScreenshotManager {
     ctx.stroke();
   }
 
-  showNotification(message, type = 'info') {
+  showNotification(message, type = 'info', shareUrl) {
+    if (this.settings?.showNotifications === false) return;
 
     const existingNotifications = document.querySelectorAll('.screenshot-notification');
     existingNotifications.forEach(n => n.remove());
@@ -1192,6 +936,20 @@ class ScreenshotManager {
     const notification = document.createElement('div');
     notification.className = `screenshot-notification ${type}`;
     notification.textContent = message;
+    if (shareUrl) {
+      const copy = document.createElement('button');
+      copy.textContent = 'Copy share link';
+      copy.addEventListener('click', async event => {
+        if (!event.isTrusted) return;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          copy.textContent = 'Link copied';
+        } catch {
+          copy.textContent = 'Could not copy link';
+        }
+      });
+      notification.append(' ', copy);
+    }
     
 
     // Inside the fullscreen element, or it is hidden behind the video.
@@ -1211,7 +969,7 @@ class ScreenshotManager {
           }
         }, 400);
       }
-    }, 3000);
+    }, shareUrl ? 15000 : 3000);
   }
 
 
@@ -1220,8 +978,7 @@ class ScreenshotManager {
       document.fullscreenElement ||
       document.webkitFullscreenElement ||
       document.mozFullScreenElement ||
-      document.msFullscreenElement ||
-      window.innerHeight === screen.height
+      document.msFullscreenElement
     );
   }
 
@@ -1571,98 +1328,8 @@ class ScreenshotManager {
     return hours > 0 ? `${pad(hours)}-${pad(minutes)}-${pad(seconds)}` : `${pad(minutes)}-${pad(seconds)}`;
   }
 
-  generateCustomFilename(metadata, template = null) {
-
-    if (template && template.trim()) {
-      return this.applyTemplate(template, metadata);
-    }
-    
-
-    if (this.settings.filenameTemplate && this.settings.filenameTemplate.trim()) {
-      return this.applyTemplate(this.settings.filenameTemplate, metadata);
-    }
-    
-
-    const components = [];
-    const separator = this.settings.titleSeparator || ' - ';
-    
-    if (this.settings.includeYoutube) {
-      components.push('YouTube');
-    }
-    
-    if (this.settings.includeChannelName && metadata.channelName) {
-      const cleanChannel = metadata.channelName.replace(/[<>:"/\\|?*]/g, '').substring(0, 40);
-      components.push(cleanChannel);
-    }
-    
-    if (this.settings.includePlaylistName && metadata.playlistName) {
-      const cleanPlaylist = metadata.playlistName.replace(/[<>:"/\\|?*]/g, '').substring(0, 40);
-      components.push(cleanPlaylist);
-    }
-    
-    if (this.settings.includeVideoTitle && metadata.title) {
-
-      const cleanTitle = metadata.title.replace(/[<>:"/\\|?*]/g, '').substring(0, 50);
-      components.push(cleanTitle);
-    }
-    
-    if (this.settings.includeChapter && metadata.chapter) {
-      const cleanChapter = metadata.chapter.replace(/[<>:"/\\|?*]/g, '').substring(0, 30);
-      components.push(cleanChapter);
-    }
-    
-    if (this.settings.includeTimestamp && metadata.currentTime) {
-      components.push(metadata.currentTime);
-    }
-    
-    if (this.settings.includeDate) {
-      const date = localDateString();
-      components.push(date);
-    }
-    
-    if (this.settings.includeTime) {
-      const time = new Date().toTimeString().split(' ')[0].substring(0, 5).replace(':', '-');
-      components.push(time);
-    }
-    
-    const filename = components.join(separator).replace(/[<>:"/\\|?*]/g, '');
-    return safePathPart(filename, 'youtube-screenshot') + '.png';
-  }
-
-  applyTemplate(template, metadata) {
-    const now = new Date();
-    
-    const replacements = {
-      '{site}': metadata.site.replace(/[<>:"/\\|?*]/g, '_'),
-      '{title}': metadata.title || 'video',
-      '{chapter}': metadata.chapter || '',
-      '{timestamp}': metadata.currentTime || '',
-      '{date}': localDateString(now),
-      '{time}': now.toTimeString().split(' ')[0].substring(0, 5).replace(':', '-'),
-      '{datetime}': localDateTimeString(now),
-      '{year}': now.getFullYear().toString(),
-      '{month}': (now.getMonth() + 1).toString().padStart(2, '0'),
-      '{day}': now.getDate().toString().padStart(2, '0'),
-      '{hour}': now.getHours().toString().padStart(2, '0'),
-      '{minute}': now.getMinutes().toString().padStart(2, '0'),
-      '{second}': now.getSeconds().toString().padStart(2, '0'),
-
-      '{channel}': metadata.channelName || '',
-      '{playlist}': metadata.playlistName || ''
-    };
-
-    let filename = template;
-    Object.entries(replacements).forEach(([placeholder, value]) => {
-      filename = filename.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g'), value || '');
-    });
-
-
-    filename = filename
-      .replace(/[-_\s]+/g, '-')
-      .replace(/^[-_\s]+|[-_\s]+$/g, '')
-      .replace(/\.png$/, '');
-
-    return safePathPart(filename, 'screenshot') + '.png';
+  generateCustomFilename(metadata, template) {
+    return screenshotFilename(this.settings, metadata, template);
   }
 
   createTextInput(overlay, canvas, ctx, x, y) {
@@ -1727,7 +1394,7 @@ class ScreenshotManager {
     textOverlay.style.left = (canvasRect.left + (x / scaleX)) + 'px';
     textOverlay.style.top = (canvasRect.top + (y / scaleY)) + 'px';
     
-    (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(textOverlay);
+    overlay.appendChild(textOverlay);
     textInput.focus();
     
     const addText = () => {
@@ -1740,11 +1407,11 @@ class ScreenshotManager {
         ctx.font = `${lineWidth * 8}px Arial`;
         ctx.fillText(text, x, y);
       }
-      document.body.removeChild(textOverlay);
+      textOverlay.remove();
     };
     
     const cancelText = () => {
-      document.body.removeChild(textOverlay);
+      textOverlay.remove();
     };
     
     confirmBtn.addEventListener('click', addText);
@@ -1762,67 +1429,13 @@ class ScreenshotManager {
   }
 
   async waitForVideoElement(maxWaitTime = 5000) {
-    const startTime = Date.now();
-    const pollInterval = 150;
-    
-    const hostname = window.location.hostname.toLowerCase();
-    const isIITMadras = hostname.includes('seek.onlinedegree.iitm.ac.in') ||
-                       hostname.includes('iitm.ac.in') ||
-                       (hostname.includes('seek.') && hostname.includes('iit'));
-    
-    return new Promise((resolve) => {
-      const checkForVideo = () => {
-        let video = this.findVideoElement();
-        
-        if (!video) {
-          const allVideos = document.querySelectorAll('video');
-          for (const videoEl of allVideos) {
-            if (videoEl.readyState >= 1 ||
-                videoEl.networkState !== HTMLMediaElement.NETWORK_EMPTY ||
-                videoEl.currentTime > 0 ||
-                videoEl.duration > 0 ||
-                videoEl.src || videoEl.currentSrc ||
-                (videoEl.clientWidth > 50 && videoEl.clientHeight > 50)) {
-              video = videoEl;
-              break;
-            }
-          }
-
-          if (!video && isIITMadras && allVideos.length > 0) {
-            video = allVideos[0];
-          }
-        }
-        
-        if (video) {
-          resolve(video);
-          return;
-        }
-        
-        const elapsed = Date.now() - startTime;
-        if (elapsed >= maxWaitTime) {
-          const allVideos = document.querySelectorAll('video');
-          if (isIITMadras && allVideos.length > 0) {
-            resolve(allVideos[0]);
-            return;
-          }
-          resolve(null);
-          return;
-        }
-        
-        setTimeout(checkForVideo, pollInterval);
-      };
-      
-      checkForVideo();
-    });
-  }
-
-  async checkSiteConfiguration() {
-    const hostname = window.location.hostname;
-    const isEnabledSite = await window.storageManager.isCurrentSiteEnabled();
-    return {
-      hostname,
-      isEnabledSite
-    };
+    const deadline = Date.now() + maxWaitTime;
+    do {
+      const video = this.findVideoElement();
+      if (video) return video;
+      await this.sleep(150);
+    } while (Date.now() < deadline);
+    return null;
   }
 }
 

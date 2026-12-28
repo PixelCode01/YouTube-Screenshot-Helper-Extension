@@ -1,3 +1,5 @@
+importScripts('../utils/player.js');
+
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install') {
     chrome.storage.sync.set({
@@ -30,7 +32,7 @@ chrome.runtime.onInstalled.addListener((details) => {
       useCustomPath: false,
       silentDownloads: false,
       showFullscreenPopup: false,
-      fullscreenPopupDuration: 3000,
+      fullscreenPopupDuration: 3,
       disablePreviewByDefault: false
     });
     chrome.runtime.openOptionsPage();
@@ -38,6 +40,11 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === 'getFrameId') {
+    sendResponse(sender.frameId);
+    return false;
+  }
+
   if (message.action === 'ping') {
     sendResponse({status: 'ok', timestamp: Date.now()});
     return true;
@@ -175,14 +182,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === 'capture-screenshot') {
-    chrome.tabs.sendMessage(tab.id, {
-      action: 'captureScreenshot',
-      source: 'shortcut'
-    });
-  } else if (command === 'toggle-slide-capture') {
-    chrome.tabs.sendMessage(tab.id, { action: 'toggleSlideCapture' }).catch(() => {});
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  const action = {
+    'capture-screenshot': 'captureScreenshot',
+    'toggle-slide-capture': 'toggleSlideCapture'
+  }[command];
+  if (!action || !tab?.id) return;
+  try {
+    await sendToPlayer(tab.id, { action, source: 'shortcut' });
+  } catch (error) {
+    console.warn('Shortcut unavailable:', error.message);
   }
 });
 
@@ -194,14 +203,13 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       const url = new URL(tab.url);
       
       const builtInSites = ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'];
-      const isBuiltInSite = builtInSites.some(site => url.hostname.includes(site));
       const isEnabledCustomSite = enabledSites.some(site => 
-        url.hostname.includes(site) && !builtInSites.includes(site)
+        (url.hostname === site || url.hostname.endsWith('.' + site)) && !builtInSites.includes(site)
       );
       
       if (isEnabledCustomSite) {
         try {
-          await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+          await chrome.tabs.sendMessage(tabId, { action: 'ping' }, { frameId: 0 });
         } catch (error) {
           await injectContentScripts(tabId);
         }
@@ -247,7 +255,7 @@ chrome.action.onClicked.addListener(async (tab) => {
       const enabledSites = result.enabledSites || ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'];
       const url = new URL(tab.url);
       
-      const isEnabledSite = enabledSites.some(site => url.hostname.includes(site));
+      const isEnabledSite = enabledSites.some(site => (url.hostname === site || url.hostname.endsWith('.' + site)));
       
       if (isEnabledSite) {
         try {

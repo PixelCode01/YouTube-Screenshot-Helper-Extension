@@ -455,18 +455,6 @@
             </div>
           </div>
 
-          <div class="setting-item">
-            <div class="setting-info">
-              <label for="overrideSiteShortcuts">Override Site Shortcuts</label>
-              <p class="setting-desc">Take priority over built-in site keyboard shortcuts</p>
-            </div>
-            <div class="setting-control">
-              <label class="toggle">
-                <input type="checkbox" id="overrideSiteShortcuts" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-          </div>
         </div>
         
         <div class="settings-group">
@@ -729,7 +717,7 @@
         <div class="footer-links">
           <a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/issues" target="_blank" rel="noopener noreferrer">Report Issue</a>
-          <a href="#" id="aboutBtn">About</a>
+          <a href="https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension#readme" target="_blank" rel="noopener noreferrer" id="aboutBtn">About</a>
         </div>
         <div class="save-status" id="saveStatus">
           <span class="status-text">Settings saved automatically</span>
@@ -738,11 +726,12 @@
     </footer>
   </div>
 
-  <div class="toast" id="toast" style="display: none;">
+  <div class="toast" id="toast">
     <span class="toast-text"></span>
   </div>
 
   <script src="../browser-polyfill.js"></script>
+  <script src="../utils/storage.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

@@ -52,6 +52,10 @@ class ScreenshotExtension {
 
   setupMessageListeners() {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      if (message.embeddedOnly && (window === window.top ||
+          (!this.findVideoElement() && !window.screenshotManager.slideCaptureRunning))) {
+        return false;
+      }
       this.handleMessage(message, sender, sendResponse);
       return true;
     });
@@ -73,8 +77,7 @@ class ScreenshotExtension {
         
         if (window.screenshotManager) {
           try {
-            await window.screenshotManager.captureScreenshot();
-            sendResponse({ success: true });
+            sendResponse(await window.screenshotManager.captureScreenshot({}, !!message.forcePreview));
           } catch (error) {
             console.error('Screenshot capture failed:', error);
             sendResponse({ success: false, error: error.message });
@@ -102,7 +105,8 @@ class ScreenshotExtension {
         const isEnabledSite = await window.storageManager.isCurrentSiteEnabled();
         
         sendResponse({
-          initialized: this.isInitialized,
+          frameId: window === window.top ? 0 : await extensionApi.runtime.sendMessage({ action: 'getFrameId' }),
+          initialized: this.isInitialized && isEnabledSite,
           site: window.location.hostname,
           fullscreen: this.isInFullscreen(),
           videoFound: videoFound,
@@ -209,21 +213,8 @@ class ScreenshotExtension {
   }
 
   findVideoElement() {
-    const selectors = [
-      'video',
-      '.video-stream',
-      '.vp-video',
-      'video[data-a-target="video-player"]'
-    ];
-
-    for (const selector of selectors) {
-      const video = document.querySelector(selector);
-      if (video && video.videoWidth && video.videoHeight) {
-        return video;
-      }
-    }
-
-    return null;
+    const video = window.screenshotManager.findVideoElement();
+    return video?.videoWidth && video.videoHeight ? video : null;
   }
 
   isInFullscreen() {
@@ -231,8 +222,7 @@ class ScreenshotExtension {
       document.fullscreenElement ||
       document.webkitFullscreenElement ||
       document.mozFullScreenElement ||
-      document.msFullscreenElement ||
-      window.innerHeight === screen.height
+      document.msFullscreenElement
     );
   }
 
@@ -245,6 +235,9 @@ class ScreenshotExtension {
     
     if (window.screenshotManager) {
       await window.screenshotManager.updateSettings();
+      if (window.screenshotManager.slideCaptureRunning && !window.storageManager.siteEnabled(this.settings)) {
+        await window.screenshotManager.stopSlideCapture('site disabled');
+      }
     }
   }
 
@@ -331,13 +324,12 @@ class ScreenshotExtension {
   showReadyNotification() {
     if (!this.settings.showNotifications) return;
     
-    const globalShortcut = 'Ctrl+Shift+S';
     const notification = document.createElement('div');
     notification.className = 'screenshot-ready-notification';
     notification.innerHTML = `
       <div class="notification-content">
         <strong>YouTube Screenshot Helper</strong><br>
-        Ready! Press ${globalShortcut} to capture screenshots
+        Ready to capture screenshots
       </div>
     `;
     
@@ -416,10 +408,11 @@ class ScreenshotExtension {
         popup.className = 'fullscreen-screenshot-popup';
         popup.innerHTML = `
             <div class="popup-content">
-                Press <strong>${keyDisplayName}</strong> to pause and capture screenshot
+                Press <strong></strong> to pause and capture a screenshot
             </div>
         `;
 
+        popup.querySelector('strong').textContent = keyDisplayName;
         const style = document.createElement('style');
         style.id = 'fullscreen-popup-styles';
         style.innerHTML = `

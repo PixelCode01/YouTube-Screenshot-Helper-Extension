@@ -32,7 +32,9 @@
         "https://www.youtube-nocookie.com/*",
         "https://youtube-nocookie.com/*",
         "https://vimeo.com/*",
+        "https://player.vimeo.com/*",
         "https://twitch.tv/*",
+        "https://player.twitch.tv/*",
         "https://www.twitch.tv/*"
       ],
       "js": [

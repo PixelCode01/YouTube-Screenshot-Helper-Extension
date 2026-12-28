@@ -22,6 +22,7 @@
       "utils/browserDetector.js",
       "utils/pathNormalizer.js",
       "utils/errorHandler.js",
+      "utils/player.js",
       "background/background.js"
     ],
     "persistent": true
@@ -35,7 +36,9 @@
         "https://www.youtube-nocookie.com/*",
         "https://youtube-nocookie.com/*",
         "https://vimeo.com/*",
+        "https://player.vimeo.com/*",
         "https://twitch.tv/*",
+        "https://player.twitch.tv/*",
         "https://www.twitch.tv/*"
       ],
       "js": [

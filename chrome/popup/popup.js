@@ -1,3 +1,6 @@
+// Firefox exposes promise-based extension APIs through browser.
+const extensionApi = globalThis.browser?.runtime?.getBrowserInfo ? browser : globalThis.chrome;
+
 class PopupManager {
   constructor() {
     this.currentTab = null;
@@ -7,7 +10,7 @@ class PopupManager {
 
   async init() {
     try {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      const tabs = await extensionApi.tabs.query({ active: true, currentWindow: true });
       this.currentTab = tabs[0];
 
       await this.loadSettings();
@@ -25,7 +28,7 @@ class PopupManager {
 
   async loadSettings() {
     try {
-      const result = await chrome.storage.sync.get();
+      const result = await extensionApi.storage.sync.get();
       this.settings = {
         enabledSites: ['youtube.com', 'vimeo.com', 'twitch.tv'],
         fullscreenShortcut: 'shift+enter',
@@ -64,8 +67,8 @@ class PopupManager {
   }
 
   setupEventListeners() {
-    document.getElementById('captureBtn').addEventListener('click', () => {
-      this.captureScreenshot();
+    document.getElementById('captureBtn').addEventListener('click', event => {
+      this.captureScreenshot(event.shiftKey);
     });
 
     document.getElementById('slideBtn').addEventListener('click', () => {
@@ -90,7 +93,7 @@ class PopupManager {
     });
 
     document.getElementById('helpBtn').addEventListener('click', () => {
-      chrome.tabs.create({ url: 'https://github.com/your-repo/youtube-screenshot-helper#readme' });
+      chrome.tabs.create({ url: 'https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension#readme' });
     });
 
     document.getElementById('feedbackBtn').addEventListener('click', () => {
@@ -106,7 +109,7 @@ class PopupManager {
   // (chrome://extensions/shortcuts, or about:addons in Firefox).
   async showCommandShortcuts() {
     try {
-      const commands = await chrome.commands.getAll();
+      const commands = await extensionApi.commands.getAll();
       const labels = { 'capture-screenshot': 'currentShortcut', 'toggle-slide-capture': 'slideShortcut' };
       for (const command of commands) {
         const el = document.getElementById(labels[command.name]);
@@ -129,14 +132,10 @@ class PopupManager {
       const url = new URL(this.currentTab.url);
       document.getElementById('currentSite').textContent = url.hostname;
       
-      const isBuiltInSite = ['youtube.com', 'vimeo.com', 'twitch.tv'].some(site => 
-        url.hostname.includes(site)
-      );
-      const isCustomSite = this.settings.enabledSites.some(site => 
-        url.hostname.includes(site) && !['youtube.com', 'vimeo.com', 'twitch.tv'].includes(site)
-      );
-      const isSupported = isBuiltInSite || isCustomSite;
-      
+      const matches = site => url.hostname === site || url.hostname.endsWith('.' + site);
+      const isBuiltInSite = ['youtube.com', 'youtube-nocookie.com', 'vimeo.com', 'twitch.tv'].some(matches);
+      const isCustomSite = this.settings.enabledSites.some(matches);
+
       const siteIndicator = document.querySelector('.site-indicator');
       const siteText = document.querySelector('.site-text');
       
@@ -154,73 +153,18 @@ class PopupManager {
   }
 
   getKeyDisplayName(keyCode) {
-    const keyMap = {
-      'space': 'Spacebar',
-      'enter': 'Enter',
-      'shift+enter': 'Shift + Enter',
-      'shift+space': 'Shift + Spacebar',
-      'shift+keys': 'Shift + S',
-      'shift+keya': 'Shift + A',
-      'shift+keyb': 'Shift + B',
-      'shift+keyc': 'Shift + C',
-      'shift+keyd': 'Shift + D',
-      'shift+keye': 'Shift + E',
-      'shift+keyf': 'Shift + F',
-      'shift+keyg': 'Shift + G',
-      'Shift+KeyH': 'Shift+H',
-      'Shift+KeyI': 'Shift+I',
-      'Shift+KeyJ': 'Shift+J',
-      'Shift+KeyK': 'Shift+K',
-      'Shift+KeyL': 'Shift+L',
-      'Shift+KeyM': 'Shift+M',
-      'Shift+KeyN': 'Shift+N',
-      'Shift+KeyO': 'Shift+O',
-      'Shift+KeyP': 'Shift+P',
-      'Shift+KeyQ': 'Shift+Q',
-      'Shift+KeyR': 'Shift+R',
-      'Shift+KeyT': 'Shift+T',
-      'Shift+KeyU': 'Shift+U',
-      'Shift+KeyV': 'Shift+V',
-      'Shift+KeyW': 'Shift+W',
-      'Shift+KeyX': 'Shift+X',
-      'Shift+KeyY': 'Shift+Y',
-      'Shift+KeyZ': 'Shift+Z',
-      'KeyS': 'S',
-      'KeyA': 'A',
-      'KeyB': 'B',
-      'KeyC': 'C',
-      'KeyD': 'D',
-      'KeyE': 'E',
-      'KeyF': 'F',
-      'KeyG': 'G',
-      'KeyH': 'H',
-      'KeyI': 'I',
-      'KeyJ': 'J',
-      'KeyK': 'K',
-      'KeyL': 'L',
-      'KeyM': 'M',
-      'KeyN': 'N',
-      'KeyO': 'O',
-      'KeyP': 'P',
-      'KeyQ': 'Q',
-      'KeyR': 'R',
-      'KeyT': 'T',
-      'KeyU': 'U',
-      'KeyV': 'V',
-      'KeyW': 'W',
-      'KeyX': 'X',
-      'KeyY': 'Y',
-      'KeyZ': 'Z'
-    };
-    
-    return keyMap[keyCode] || keyCode;
+    return keyCode.toLowerCase().split('+').map(key => {
+      if (key === 'space') return 'Spacebar';
+      if (key.startsWith('key')) return key.slice(3).toUpperCase();
+      return key.charAt(0).toUpperCase() + key.slice(1);
+    }).join(' + ');
   }
 
   async checkExtensionStatus() {
     if (!this.currentTab) return;
 
     try {
-      const response = await chrome.tabs.sendMessage(this.currentTab.id, {
+      const response = await sendToPlayer(this.currentTab.id, {
         action: 'getStatus'
       });
 
@@ -271,16 +215,17 @@ class PopupManager {
     }
 
     const captureBtn = document.getElementById('captureBtn');
-    const canCapture = status && 
-                      (status.videoFound || !this.settings.fullscreenOnly || status.fullscreen);
-    
-    if (status && status.enabledSite && !status.videoFound) {
-      captureBtn.disabled = false;
-      captureBtn.title = 'Try to capture (video not detected but site is enabled)';
+    const needsFullscreen = this.settings.fullscreenOnly && !status?.fullscreen;
+    captureBtn.disabled = !status?.enabledSite || needsFullscreen;
+    if (needsFullscreen) {
+      captureBtn.title = 'Enter fullscreen to take a screenshot';
+    } else if (!status?.enabledSite) {
+      captureBtn.title = 'Extension inactive on this site';
     } else {
-      captureBtn.disabled = !canCapture;
-      captureBtn.title = canCapture ? 'Capture screenshot' : 'Video not found or conditions not met';
+      captureBtn.title = status.videoFound ? 'Capture screenshot' : 'Try to capture while the player loads';
     }
+    const canStartSlides = status?.enabledSite && status.videoFound && !needsFullscreen;
+    document.getElementById('slideBtn').disabled = !status?.slideCapture && !canStartSlides;
   }
 
   updateSlideButton(running) {
@@ -291,7 +236,7 @@ class PopupManager {
   async toggleSlideCapture() {
     if (!this.currentTab) return;
     try {
-      const response = await chrome.tabs.sendMessage(this.currentTab.id, { action: 'toggleSlideCapture' });
+      const response = await sendToPlayer(this.currentTab.id, { action: 'toggleSlideCapture' });
       if (!response || !response.success) throw new Error(response?.error || 'Slide capture failed to start');
       this.updateSlideButton(response.running);
       if (response.running) window.close();
@@ -300,15 +245,15 @@ class PopupManager {
     }
   }
 
-  async captureScreenshot() {
+  async captureScreenshot(forcePreview = false) {
     if (!this.currentTab) {
       this.showNotification('No active tab found', 'error');
       return;
     }
 
     try {
-      const response = await chrome.tabs.sendMessage(this.currentTab.id, {
-        action: 'captureScreenshot'
+      const response = await sendToPlayer(this.currentTab.id, {
+        action: 'captureScreenshot', forcePreview
       });
 
       if (response && response.success) {
@@ -327,14 +272,15 @@ class PopupManager {
   async updateSetting(key, value) {
     try {
       this.settings[key] = value;
-      await chrome.storage.sync.set({ [key]: value });
+      await extensionApi.storage.sync.set({ [key]: value });
       
       if (this.currentTab) {
-        chrome.tabs.sendMessage(this.currentTab.id, {
+        extensionApi.tabs.sendMessage(this.currentTab.id, {
           action: 'updateSettings'
         }).catch(() => {});
       }
       
+      if (key === 'fullscreenOnly') await this.checkExtensionStatus();
       this.showNotification('Setting updated', 'success');
     } catch (error) {
       console.error('Failed to update setting:', error);

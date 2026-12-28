@@ -55,7 +55,7 @@ const CLOUD_CONFIG = {
     return { ...credentialsState };
   },
   async reload() {
-    const storage = (typeof chrome !== 'undefined' && chrome.storage?.sync) || (typeof browser !== 'undefined' && browser.storage?.sync);
+    const storage = globalThis.browser?.storage?.sync || globalThis.chrome?.storage?.sync;
     if (!storage || typeof storage.get !== 'function') {
       return this.getCredentials();
     }
@@ -85,7 +85,7 @@ const CLOUD_CONFIG = {
     this.ONEDRIVE_CLIENT_ID = credentialsState.oneDriveClientId || DEFAULT_ONEDRIVE_CLIENT_ID;
 
     if (persist) {
-      const storage = (typeof chrome !== 'undefined' && chrome.storage?.sync) || (typeof browser !== 'undefined' && browser.storage?.sync);
+      const storage = globalThis.browser?.storage?.sync || globalThis.chrome?.storage?.sync;
       if (storage && typeof storage.set === 'function') {
         try {
           await storage.set({
@@ -106,7 +106,7 @@ const CLOUD_CONFIG = {
 };
 
 const initializeCredentials = () => {
-  const storage = (typeof chrome !== 'undefined' && chrome.storage?.sync) || (typeof browser !== 'undefined' && browser.storage?.sync);
+  const storage = globalThis.browser?.storage?.sync || globalThis.chrome?.storage?.sync;
   if (!storage || typeof storage.get !== 'function') {
     return Promise.resolve(CLOUD_CONFIG.getCredentials());
   }
@@ -129,5 +129,6 @@ CLOUD_CONFIG.ready = initializeCredentials();
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = CLOUD_CONFIG;
 } else if (typeof window !== 'undefined') {
-  window.CLOUD_CONFIG = CLOUD_CONFIG;
+  // Firefox returns the last expression from tabs.executeScript. Functions aren't cloneable.
+  void (window.CLOUD_CONFIG = CLOUD_CONFIG);
 }

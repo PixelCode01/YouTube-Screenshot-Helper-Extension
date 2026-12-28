@@ -1,3 +1,4 @@
+const cloudStorage = globalThis.browser?.storage || chrome.storage;
 const DEFAULT_CLOUD_FOLDERS = {
   'google-drive': ['YouTube Screenshot Helper'],
   'one-drive': ['YouTube Screenshot Helper'],
@@ -57,8 +58,8 @@ class CloudStorageManager {
       }
 
       const [localData, syncData] = await Promise.all([
-        chrome.storage.local.get(['cloudAuthTokens']),
-        chrome.storage.sync.get(['cloudFolderSelections'])
+        cloudStorage.local.get(['cloudAuthTokens']),
+        cloudStorage.sync.get(['cloudFolderSelections'])
       ]);
 
       this.authTokens = localData.cloudAuthTokens || {};
@@ -81,7 +82,7 @@ class CloudStorageManager {
 
   async saveAuthTokens() {
     try {
-      await chrome.storage.local.set({ cloudAuthTokens: this.authTokens });
+      await cloudStorage.local.set({ cloudAuthTokens: this.authTokens });
     } catch (error) {
       console.error('Failed to save auth tokens:', error);
     }
@@ -89,7 +90,7 @@ class CloudStorageManager {
 
   async saveFolderSelections() {
     try {
-      await chrome.storage.sync.set({ cloudFolderSelections: this.folderSelections });
+      await cloudStorage.sync.set({ cloudFolderSelections: this.folderSelections });
     } catch (error) {
       console.error('Failed to save folder selections:', error);
     }
@@ -594,7 +595,7 @@ class CloudStorageManager {
       method: 'PUT',
       headers: {
         'Authorization': `${tokenInfo.tokenType || 'Bearer'} ${tokenInfo.accessToken}`,
-        'Content-Type': 'image/png'
+        'Content-Type': blob.type
       },
       body: blob
     });
