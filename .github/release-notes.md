@@ -1,18 +1,14 @@
-Fixes since 1.2.0:
+Fixes since 1.2.1
 
-- Save screenshots as PNG, JPEG or WebP (Settings > Image Format). The quality slider now works for JPEG and WebP; before, it wasn't saved and PNG ignored it.
-- The editor has a Copy button that puts the image on the clipboard.
-- The editor's Highlight tool draws one box instead of smearing a stack of boxes while you drag.
-- In fullscreen, the "Screenshot saved" message and the editor now show up. They were drawn behind the fullscreen player, so Shift+Enter gave no feedback.
-- The fullscreen hint no longer disappears instantly after you change its duration in Settings.
-- Optional: copy every screenshot to the clipboard as well as saving it (Settings > Copy to Clipboard Too).
-- Slide capture (popup button or `Alt+Shift+S`): while a lecture plays, each slide is saved once, when the next one appears. The popup lists the shortcuts as you've set them.
-- File and folder names use your local date and time instead of UTC.
-- Screenshots of videos whose title ends in dots (like "Part 1..."), starts with a dot, or channels named like a Windows device (CON, NUL) now save into their folder. Chrome refused those names and the screenshot ended up outside the folder.
-- The Reset to Default and Copy Preview buttons under the file name template now work.
-- The Firefox settings page no longer shows the Edge-only folder warning.
-- Escaped folder and site names on the settings page.
-- With the editor turned on, "Screenshot saved" no longer shows before you click Save, and saving from the editor also uploads to Google Drive or OneDrive when cloud upload is on.
+- On pages with more than one player, the shortcut and popup now capture the active video. This also works with embedded players.
+- The screenshot button now shows up in compact YouTube embeds.
+- Taking a screenshot of a paused video leaves it paused. If capture fails, the player controls come back and the popup shows the error.
+- The popup respects the fullscreen-only setting. Setting the capture delay to 0 now takes effect.
+- Slide capture stops when YouTube loads the next video in the same player. Jumping to a timestamp in the current video keeps it running.
+- The editor keeps your undo history. If you click Save or Copy while typing, the screenshot includes the text you just entered.
+- If saving fails, you can try again without losing your edits.
+- Slide filenames and folders use the time the frame was captured. A slash in a video title no longer creates an extra folder.
+- If a cloud upload fails, the screenshot still goes to the clipboard when Copy to Clipboard Too is on. The extension no longer downloads a second copy.
 
 Downloads:
 
