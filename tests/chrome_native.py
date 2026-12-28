@@ -149,7 +149,27 @@ def check_extension(context, downloads):
     }""")
     page.wait_for_selector(".screenshot-btn")
     page.click(".screenshot-btn", modifiers=["Shift"])
-    page.wait_for_selector(".annotation-canvas")
+    canvas = page.locator(".annotation-canvas")
+    canvas.wait_for()
+    original = canvas.evaluate("c => c.toDataURL()")
+    page.click('[data-tool="text"]')
+    page.locator(".color-picker").evaluate("el => el.value = '#ffffff'")
+    canvas.click(position={"x": 80, "y": 80})
+    page.keyboard.type("Copy this note")
+    page.click(".copy-btn")
+    page.get_by_text("Copied to the clipboard", exact=True).wait_for()
+    context.grant_permissions(["clipboard-read"], origin="https://www.youtube.com")
+    copied = page.evaluate("""async () => {
+        const [item] = await navigator.clipboard.read();
+        const bitmap = await createImageBitmap(await item.getType('image/png'));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        return canvas.toDataURL();
+    }""")
+    context.clear_permissions()
+    assert copied != original and copied == canvas.evaluate("c => c.toDataURL()")
     page.click(".download-btn")
     expect_files(7, 640)
 
@@ -197,6 +217,12 @@ def check_extension(context, downloads):
     page.evaluate("history.pushState({}, '', '/embed/next')")
     page.get_by_text("Slide capture off, 1 slide saved", exact=False).wait_for()
     expect_files(9, 480)
+    # Switching tabs during the delay should still capture the original player.
+    worker.evaluate("chrome.storage.sync.set({captureDelay:800})")
+    shortcut("ctrl+shift+s")
+    page.wait_for_function("document.querySelector('video').paused")
+    options.bring_to_front()
+    expect_files(10, 480)
     assert not errors, errors
 
 

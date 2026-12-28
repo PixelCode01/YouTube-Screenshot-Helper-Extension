@@ -1,5 +1,6 @@
 """Run after sh demo/build.sh _site."""
 
+from base64 import b64decode
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -55,9 +56,29 @@ def check_editor(page):
     page.click(".close-btn")
     assert canvas.count() == 0
     page.evaluate("window.screenshotManager.captureScreenshot()")
+    before = b64decode(pixels().split(",")[1])
+    page.click('[data-tool="text"]')
+    canvas.click(position={"x": 90, "y": 100})
+    page.keyboard.type("Save this note")
     with page.expect_download() as download:
         page.click(".download-btn")
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
+    assert download.value.path().read_bytes() != before, "Save discarded the pending note"
+    assert canvas.count() == 0
+
+    page.evaluate("window.screenshotManager.captureScreenshot()")
+    page.evaluate("""() => {
+      const manager = window.screenshotManager;
+      const download = manager.downloadScreenshot.bind(manager);
+      manager.downloadScreenshot = async () => {
+        manager.downloadScreenshot = download;
+        throw new Error("Download unavailable");
+      };
+    }""")
+    page.click(".download-btn")
+    assert canvas.count() == 1, "Failed save discarded the editor"
+    with page.expect_download():
+        page.click(".download-btn")
     assert canvas.count() == 0
 
 

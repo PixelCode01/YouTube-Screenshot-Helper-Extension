@@ -460,8 +460,10 @@ class ScreenshotManager {
   // Used straight after capturing, or from the editor's Save button. The
   // editor used to skip the cloud upload, and "saved" was shown as soon as
   // the editor opened.
-  async saveScreenshot(dataUrl, filename, folderPath) {
+  async saveScreenshot(dataUrl, filename, folderPath, onDownloaded) {
     await this.downloadScreenshot(dataUrl, filename, folderPath);
+    // The editor can close once the local save starts, even if the upload is slow.
+    onDownloaded?.();
     const warnings = [];
     let message = 'Screenshot saved as: ' + filename;
     if (this.settings.copyToClipboard) {
@@ -674,6 +676,7 @@ class ScreenshotManager {
     const original = snapshot();
     const undoStack = [];
     let originalImageData;
+    let commitText;
 
     const restore = image => {
       canvas.width = image.width;
@@ -705,6 +708,7 @@ class ScreenshotManager {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        commitText?.();
         currentTool = btn.dataset.tool;
         overlay.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
@@ -727,6 +731,7 @@ class ScreenshotManager {
       undoBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        commitText?.();
         undo();
       });
     }
@@ -737,6 +742,7 @@ class ScreenshotManager {
       clearBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        commitText?.();
         clearCanvas();
       });
     }
@@ -744,6 +750,7 @@ class ScreenshotManager {
 
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
+      commitText?.();
       canvas.setPointerCapture(e.pointerId);
       isDrawing = true;
       const rect = canvas.getBoundingClientRect();
@@ -879,23 +886,31 @@ class ScreenshotManager {
         canvas.height = height;
         ctx.putImageData(originalImageData, -Math.min(startX, endX), -Math.min(startY, endY));
       } else if (currentTool === 'text') {
-        this.createTextInput(overlay, canvas, ctx, startX, startY, pushToUndoStack);
+        commitText = this.createTextInput(overlay, canvas, ctx, startX, startY, pushToUndoStack);
       }
     });
 
-    overlay.querySelector('.download-btn').addEventListener('click', (e) => {
+    const saveButton = overlay.querySelector('.download-btn');
+    saveButton.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const annotatedDataUrl = this.toImage(canvas);
-      overlay.remove();
-      this.saveScreenshot(annotatedDataUrl, this.withExtension(filename, annotatedDataUrl), folderPath)
-        .catch(error => this.showNotification('Save failed: ' + error.message, 'error'));
+      if (saveButton.disabled) return;
+      saveButton.disabled = true;
+      try {
+        commitText?.();
+        const image = this.toImage(canvas);
+        if (!image || image === 'data:,') throw new Error('Could not encode the image');
+        await this.saveScreenshot(image, this.withExtension(filename, image), folderPath, () => overlay.remove());
+      } catch (error) {
+        saveButton.disabled = false;
+        this.showNotification('Save failed: ' + error.message, 'error');
+      }
     });
-
 
     overlay.querySelector('.copy-btn').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      commitText?.();
       // Clipboards take PNG whatever the save format is.
       canvas.toBlob(async (blob) => {
         try {
@@ -1410,6 +1425,7 @@ class ScreenshotManager {
     textInput.focus();
     
     const addText = () => {
+      if (!textOverlay.isConnected) return;
       const text = textInput.value.trim();
       if (text) {
         beforeDraw();
@@ -1439,6 +1455,7 @@ class ScreenshotManager {
         cancelText();
       }
     });
+    return addText;
   }
 
   async waitForVideoElement(maxWaitTime = 5000) {
