@@ -27,6 +27,9 @@ class Lecture(BaseHTTPRequestHandler):
 def check_extension(driver, downloads, port):
     version = json.loads(Path("firefox/manifest.json").read_text())["version"]
     package = Path("dist", f"youtube-screenshot-helper-firefox-{version}.zip")
+    # Firefox can reuse an empty startup tab when opening Settings.
+    driver.get(f"http://127.0.0.1:{port}/")
+    original_tabs = set(driver.window_handles)
     driver.install_web_extension(str(package.resolve()), permanent=False)
     wait = WebDriverWait(driver, 10)
     driver.implicitly_wait(2)
@@ -34,6 +37,8 @@ def check_extension(driver, downloads, port):
     def field(name):
         return driver.find_element(By.ID, name)
 
+    settings_tabs = wait.until(lambda d: set(d.window_handles) - original_tabs)
+    driver.switch_to.window(settings_tabs.pop())
     wait.until(lambda d: d.title.endswith("Settings"))
     Select(field("imageFormat")).select_by_value("webp")
     Select(field("organizeFolders")).select_by_value("custom")
