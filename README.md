@@ -89,12 +89,21 @@ The three folders started as copies. Code that should stay the same (`content/`,
 
 ```bash
 npm run check          # manifests, referenced files, JS syntax, no inline handlers, shared files in sync
-npm test               # filename template tests
+npm test               # capture, slide and filename tests
 npm run lint:firefox   # Mozilla's web-ext linter
 npm run package        # store zips in dist/
 ```
 
 CI runs all of these on every push and keeps the zips as a build artifact.
+
+### Browser tests
+
+Run `npm run package` first. The native tests install the packaged extensions in temporary profiles and play generated video. They use local pages without streaming accounts.
+
+- Chrome requires Google Chrome for Testing, Python Playwright, Xvfb and xdotool. Run `CHROME_BINARY=/path/to/chrome xvfb-run -a python -B tests/chrome_native.py` on Linux. Use a private display because the test sends keyboard shortcuts and checks the clipboard. Allow about a minute for the idle checks.
+- Firefox requires Firefox and Selenium with `install_web_extension` support. Run `python -B tests/firefox_native.py`. Set `FIREFOX_BINARY` if Firefox isn't on your path.
+
+For the UI checks, install Python Playwright and Chromium at `/usr/bin/chromium`. Run `python tests/options.py`, `python tests/players.py` and `python tests/shortcuts.py` from the repo root. For `python tests/editor.py`, first build the demo with `sh demo/build.sh _site` and serve it in another shell with `python -m http.server 8000 --bind 127.0.0.1 --directory _site`.
 
 ### Releasing
 
