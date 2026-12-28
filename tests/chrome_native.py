@@ -33,6 +33,12 @@ def check_extension(context, downloads):
         "https://player.vimeo.com/video/1": lecture(160),
         "https://www.youtube.com/embed-only": embed,
         "https://classes.example.org/lesson": lecture(320),
+        "https://www.youtube-nocookie.com/embed/lecture": lecture(480).replace(
+            '<div class="ytp-right-controls"></div>',
+            '<div class="player-controls-bottom-right">'
+            '<div class="ytwPlayerBottomControlsFullscreenButtonWrapper">'
+            '<button class="fullscreen-icon">Fullscreen</button></div></div>'
+        ),
     }
     page.route("**/*", lambda route: route.fulfill(
         content_type="text/html", body=pages.get(route.request.url, "")
@@ -173,6 +179,15 @@ def check_extension(context, downloads):
         }""")
         assert size == [640, 320], size
         context.clear_permissions()
+    page.goto("https://www.youtube-nocookie.com/embed/lecture")
+    controls = page.locator(".player-controls-bottom-right")
+    button = controls.get_by_role("button", name="Take screenshot")
+    button.wait_for()
+    assert controls.locator("button").count() == 2
+    worker.evaluate("chrome.storage.sync.set({imageFormat:'png', copyToClipboard:false})")
+    page.wait_for_function("document.querySelector('video').videoWidth")
+    button.click()
+    expect_files(8, 480)
     assert not errors, errors
 
 
