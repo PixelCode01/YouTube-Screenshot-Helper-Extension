@@ -70,13 +70,15 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         options = webdriver.FirefoxOptions()
         options.add_argument("-headless")
+        # Recent Firefox versions treat moz-extension pages as privileged contexts.
+        service = webdriver.FirefoxService(service_args=["--allow-system-access"])
         if os.getenv("FIREFOX_BINARY"):
             options.binary_location = os.environ["FIREFOX_BINARY"]
         options.set_preference("browser.download.folderList", 2)
         options.set_preference("browser.download.dir", downloads)
         options.set_preference("browser.download.useDownloadDir", True)
         try:
-            with webdriver.Firefox(options=options) as driver:
+            with webdriver.Firefox(options=options, service=service) as driver:
                 check_extension(driver, downloads, server.server_port)
         finally:
             server.shutdown()
