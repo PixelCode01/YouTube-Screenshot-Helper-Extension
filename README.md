@@ -2,119 +2,96 @@
 
 [![Release](https://img.shields.io/github/v/release/PixelCode01/YouTube-Screenshot-Helper-Extension)](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) [![Check](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/actions/workflows/check.yml/badge.svg)](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/actions/workflows/check.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Capture a frame from YouTube, Vimeo or Twitch without the player controls. Save it to Downloads, copy it into your notes or mark it up first.
+A browser extension for taking screenshots of YouTube, Vimeo and Twitch videos without the player controls in the way. Screenshots can be sorted into folders by channel, playlist or video title.
 
-[Try the editor and capture shortcuts on a sample video](https://pixelcode01.github.io/YouTube-Screenshot-Helper-Extension/). The demo runs the extension’s capture code in your browser. You can try it without installing anything.
+**[Try it in your browser](https://pixelcode01.github.io/YouTube-Screenshot-Helper-Extension/)**: the extension's capture code and editor running on a sample video, no install needed.
+
+![Setting folders to channel and playlist once, then capturing with Ctrl+Shift+S and Shift+Enter in fullscreen; each screenshot lands in its channel's folder](docs/demo.gif)
+
+The real Chrome build on a mock watch page: [as a video (MP4, 45 s)](docs/demo.mp4). A second one shows [the editor and slide capture](docs/editor-and-slides.mp4).
+
+![Screenshot from 2025-06-22 20-26-14](https://github.com/user-attachments/assets/3a4986cd-2d0f-4f62-bc0f-32e229de7641)
+![Screenshot from 2025-06-22 20-26-31](https://github.com/user-attachments/assets/d005c5dd-1288-4659-b040-f0f2bb9e5119)
+![Screenshot from 2025-06-22 20-26-40](https://github.com/user-attachments/assets/3c1ac805-7572-455a-88f8-cf1019a5da18)
+
+## What it does
+
+- Capture with `Ctrl+Shift+S`, the popup button, or `Shift+Enter` in fullscreen (all configurable; the browser shortcuts at `chrome://extensions/shortcuts`, and the popup shows the ones you've set)
+- Hides the player controls before capturing and puts them back afterwards
+- Names files from a template (title, channel, playlist, timestamp, date, site) and can put them in folders inside Downloads, e.g. `{channel}/{date}`
+- Saves PNG, or JPEG or WebP at a quality you choose for smaller files
+- Can copy each screenshot to the clipboard as well, for pasting straight into notes
+- Slide capture: while a lecture plays, saves each slide once, when the next one appears, with everything it ended up showing. Turn it on and off with `Alt+Shift+S` or the popup button
+- Optional editor before saving: pen, highlighter, arrows, rectangles, circles, text, crop and undo, and a Copy button that puts the image on the clipboard
+- Optional upload to Google Drive or OneDrive (Chrome and Edge)
+- Works on extra sites you add in the settings
 
 ## Install
 
-Download the zip for your browser from the [latest release](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest). The Edge and Firefox add-on store listings no longer receive updates.
-
-| Browser | Download | Extensions page |
-| --- | --- | --- |
-| Chrome, Brave, Opera, Vivaldi | [Chrome zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip) | `chrome://extensions` in Chrome, or your browser’s extensions page |
-| Edge | [Edge zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-edge.zip) | `edge://extensions` |
-| Firefox | [Firefox zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-firefox.zip) | `about:debugging#/runtime/this-firefox` |
-
-**Chrome and Edge**
-
-1. Unzip the download somewhere you’ll keep it. The browser reads the extension from this folder.
-2. Open the extensions page and turn on **Developer mode**.
-3. Click **Load unpacked** and select the folder containing `manifest.json`.
-4. Pin the extension from the puzzle-piece menu if you want the capture button on your toolbar.
-
-To update, replace the contents of that folder with the new files and click **Reload** on the extension’s card. Each release includes `SHA256SUMS.txt` so you can verify the downloads.
-
-**Firefox**
-
-Unzip the Firefox build, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select `manifest.json`. Firefox removes temporary add-ons when you restart it. Repeat these steps after a restart or when you download an update.
-
-**From source**
-
-Clone this repository and follow the same steps with `chrome/`, `edge/` or `firefox/manifest.json`. You can load the source directly without a build step.
-
-## Take a screenshot
-
-Start a video and press `Ctrl+Shift+S` (`Command+Shift+S` on macOS). You can also open the extension and click **Capture Screenshot**. The extension hides the controls during capture and restores them afterwards.
-
-| Action | Default shortcut |
+| Browser | Download |
 | --- | --- |
-| Capture the current frame | `Ctrl+Shift+S` or `Command+Shift+S` on macOS |
-| Capture in fullscreen | `Shift+Enter` |
-| Start or stop slide capture | `Alt+Shift+S` |
+| Chrome, Brave, Opera, Vivaldi | [youtube-screenshot-helper-chrome.zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-chrome.zip) |
+| Edge | [youtube-screenshot-helper-edge.zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-edge.zip) |
+| Firefox (temporary) | [youtube-screenshot-helper-firefox.zip](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest/download/youtube-screenshot-helper-firefox.zip) |
 
-The popup shows your current shortcuts. Change the browser commands in `chrome://extensions/shortcuts`, `edge://extensions/shortcuts` or Firefox’s **Manage Extension Shortcuts** menu. Change the fullscreen shortcut in the extension settings.
+The extension isn't updated on the Edge or Firefox add-on stores any more, so install it from a release. Steps for Chrome (in Edge use `edge://extensions` and the Edge zip):
 
-### Save slides from a lecture
+1. Download `youtube-screenshot-helper-chrome.zip` from the [latest release](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) and unzip it somewhere you'll keep it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json` in it).
+4. Optional: pin it from the puzzle-piece menu so the button is always visible.
 
-Start playback and click **Slide Capture** in the popup or press `Alt+Shift+S`. The first download happens when the slide changes. Waiting lets the extension capture the last bullet point or annotation on the previous slide.
+To update, download the new zip, replace the folder's contents and click the reload icon on the extension's card. Each release lists its SHA-256 checksums in `SHA256SUMS.txt`.
 
-Press the shortcut again to stop and save the last steady slide. Capture also stops when the video ends or YouTube switches videos. The detector compares frames, so it works best with slides that stay still between changes.
+For Firefox, unzip the Firefox download and load its `manifest.json` using the steps below.
 
-### Edit or copy a frame
+### From source
 
-Turn on **Enable Annotation Mode** to open the editor before saving. Use the pen, highlighter, arrows, rectangles, circles or text to mark up a frame. You can crop it, undo changes or click **Copy** to paste the result into your notes.
-
-For a clipboard copy with every download, enable **Copy to Clipboard Too**. Under **Image Format**, choose PNG for lossless screenshots or adjust the quality of JPEG or WebP to reduce file size.
-
-### Name and organize downloads
-
-Under **Advanced Template (Optional)**, use a filename template such as `{title}-{timestamp}` to include the playback position. For example, a PNG captured 12 minutes and 34 seconds into a video called “Recursion” becomes `Recursion-12-34.png`.
-
-In Chrome and Firefox, open **Folder Organization** to group screenshots by channel, playlist or video. Choose **Custom Pattern (Advanced)** and enter `{channel}/{date}` for a folder per channel and day. With the filename above, you might get `Downloads/CS Lectures/2026-01-10/Recursion-12-34.png`. Edge users can put the channel and date in the filename instead.
-
-Templates also accept `{site}`, `{playlist}`, `{chapter}` and `{time}`. Dates and clock times use your local time zone. The slash in a folder pattern creates a subfolder. A slash in a video title stays within the filename as an underscore.
-
-### Demos
-
-![Organizing screenshots by channel and playlist, then capturing in normal and fullscreen playback](docs/demo.gif)
-
-Watch the [45-second Chrome recording](docs/demo.mp4) on a mock watch page or see [the editor and slide capture](docs/editor-and-slides.mp4).
+Clone the repository and load the `chrome/` or `edge/` folder the same way. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `firefox/manifest.json`. Temporary add-ons are removed when Firefox restarts.
 
 ## Cloud upload
 
-Screenshots stay local by default. Enable uploads only if you want to send them to a cloud service.
+Uploads are off by default. Nothing leaves your machine unless you turn one of these on:
 
-- **Google Drive and OneDrive** are available in Chrome and Edge. Sign in to upload to your account. For a custom build, create OAuth client IDs in the [Google Cloud Console](https://console.cloud.google.com/) and [Azure Portal](https://portal.azure.com/). Add them to `utils/cloudConfig.js` in each Chromium build. Use `chrome.identity.getRedirectURL()` for the redirect URL.
-- **Simple Cloud** in Chrome uploads to [file.io](https://file.io) without a login. If that fails, it tries [tmpfiles.org](https://tmpfiles.org). Anyone with the share link can open the file. Keep private screenshots off these public hosts.
+- **Google Drive / OneDrive:** uploads to your own account after you sign in. To build it yourself, create OAuth client IDs in the [Google Cloud Console](https://console.cloud.google.com/) and [Azure Portal](https://portal.azure.com/) and put them in `utils/cloudConfig.js` in each browser folder. Chromium builds use `chrome.identity.getRedirectURL()` for the redirect.
+- **Simple Cloud** (Chrome only): no sign-in. Uploads to [file.io](https://file.io), falling back to [tmpfiles.org](https://tmpfiles.org), and gives you a share link. These are public hosts and anyone with the link can open the file, so don't use it for anything private.
 
-The Firefox build omits cloud uploads because its `identity` API doesn’t support the OAuth flow used here.
+Firefox has no cloud upload because its `identity` API doesn't support the OAuth flow the other builds use.
 
 ## Permissions
 
-| Permission | What it’s for |
+| Permission | Why |
 | --- | --- |
-| `activeTab`, `tabs` | Find the active tab and send capture commands to the player |
-| HTTP and HTTPS site access | Support embedded players and additional sites you enable in settings |
-| `scripting` | Load capture scripts on video pages in Chrome and Edge |
-| `downloads` | Save files and organize them under Downloads |
-| `storage` | Remember settings |
-| `notifications` | Show capture results |
-| `identity` | Sign in to Drive or OneDrive in Chrome and Edge |
-| `alarms` | Declared by Edge and Firefox. The current builds don’t schedule alarms. |
+| `activeTab` | access the active tab |
+| `tabs` | find the tab playing the video |
+| HTTP and HTTPS site access | support embedded players and sites you add |
+| `scripting` | inject the capture code into video pages (Chrome and Edge) |
+| `alarms` | declared in Edge and Firefox, currently unused |
+| `downloads` | save screenshots and create folders |
+| `storage` | keep your settings |
+| `notifications` | show capture results |
+| `identity` | Drive and OneDrive sign-in (Chrome and Edge only) |
 
 ## Troubleshooting
 
-| Problem | What to try |
-| --- | --- |
-| Video not detected | Start playback and try again. For an additional site, add its domain in settings and reload the page. |
-| Black or blank screenshot | Try fullscreen or disable browser hardware acceleration. DRM-protected video may still block capture. |
-| Shortcut does nothing | Check the shortcut in the popup. If the page or browser already uses it, reassign it in the [shortcut settings](#take-a-screenshot). |
-| Edge ignores folder templates | The Edge build doesn’t support automatic nested folders. Use a filename template such as `{channel}-{date}-{title}-{timestamp}`. |
+- **Video not detected:** wait for playback to start and try again. For other sites, add the domain in the settings.
+- **Black or blank screenshot:** usually DRM or hardware acceleration. Try fullscreen, or turn off hardware acceleration.
+- **Shortcut does nothing:** the page or browser may already use it. Change it in the settings.
+- **Edge ignores folder templates:** The Edge build doesn't support automatic nested folders, so use filename templates there.
 
-For more detail, enable **Debug Mode** in settings and check the browser console.
+Turn on **Debug Mode** in the settings to get detailed logs in the console.
 
 ## Development
 
-Each browser loads directly from its own folder. CI uses Node.js 22 and Python 3.12.
+Each browser has its own folder that loads as-is:
 
 | Folder | Manifest | Notes |
 | --- | --- | --- |
-| `chrome/` | MV3, service worker | Includes Simple Cloud |
+| `chrome/` | MV3, service worker | everything |
 | `edge/` | MV3, service worker | no nested download folders, uses `browser-polyfill.js` |
 | `firefox/` | MV2, background page | no Drive or OneDrive |
 
-When you edit shared files in `content/`, `utils/` or `popup/popup.js`, update all three copies. See `scripts/check.mjs` for the full list. The check fails if those files differ across builds.
+The three folders started as copies. Code that should stay the same (`content/`, `utils/`, `popup/popup.js` and a few more) is listed in `scripts/check.mjs`, and the check fails if one copy changes without the others.
 
 ```bash
 npm run check          # manifests, referenced files, JS syntax, no inline handlers, shared files in sync
@@ -144,19 +121,14 @@ The suite checks options, player selection, shortcuts and the editor, then insta
 
 ### Releasing
 
-1. Check the [latest release](https://github.com/PixelCode01/YouTube-Screenshot-Helper-Extension/releases/latest) and write the changes since that version in `.github/release-notes.md`.
-2. Run `npm run set-version 1.2.3`, substituting the next version. This updates `package.json` and all three manifests.
-3. Run the checks above before pushing to `master`. **Check** and **Release** run independently. A push that changes `package.json` starts **Release**, which runs the code checks, unit tests and Firefox lint before packaging the zips and SHA-256 checksums.
-4. Verify the tag and downloads on the Releases page. If the version already exists, the workflow succeeds and skips publication. You can rerun **Release** from the Actions tab for an unpublished version.
+1. Write the notes in `.github/release-notes.md`.
+2. `npm run set-version 1.2.3` (updates `package.json` and the three manifests).
+3. Commit and push to `master`. The Release workflow checks, packages and publishes `v1.2.3` with the zips and checksums. It can also be started by hand from the Actions tab; it skips versions that are already released.
 
 ## More screenshots
 
 <details>
 <summary>Settings, popup and editor</summary>
-
-![Screenshot from 2025-06-22 20-26-14](https://github.com/user-attachments/assets/3a4986cd-2d0f-4f62-bc0f-32e229de7641)
-![Screenshot from 2025-06-22 20-26-31](https://github.com/user-attachments/assets/d005c5dd-1288-4659-b040-f0f2bb9e5119)
-![Screenshot from 2025-06-22 20-26-40](https://github.com/user-attachments/assets/3c1ac805-7572-455a-88f8-cf1019a5da18)
 
 ![Screenshot from 2025-06-22 20-26-49](https://github.com/user-attachments/assets/ef8adde1-6376-44c0-86e9-49f81f1e8612)
 ![Screenshot from 2025-06-22 20-26-55](https://github.com/user-attachments/assets/1ce232ba-096b-42a0-9374-32c1311fbd12)
